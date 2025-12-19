@@ -10,9 +10,11 @@
     "start": "serve -s dist -l 3000"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.1.0",
     "@lobehub/ui": "^2.24.3",
     "antd": "^6.1.1",
     "antd-style": "^3.7.1",
+    "lucide-react": "^0.562.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
   },

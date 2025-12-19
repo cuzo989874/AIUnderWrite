@@ -1,12 +1,57 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 
-function Layout() {
+import { Header, Layout, Menu, MenuProps } from '@lobehub/ui';
+import { Folder, Home } from 'lucide-react';
+
+
+function Sidebar() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const menuItems: MenuProps['items'] = [
+    {
+      key: '/',
+      icon: Home,
+      label: '首頁',
+    },
+    {
+      key: '/projects',
+      icon: Folder,
+      label: 'Project Management',
+    },
+  ];
+
+  const handleMenuClick: MenuProps['onClick'] = (e) => {
+    navigate(e.key);
+  };
+
   return (
-    <div style={{ minHeight: '100vh' }}>
-      <Outlet />
-    </div>
+    <Layout.Sidebar>
+      <Menu
+        mode="inline"
+        selectedKeys={[location.pathname]}
+        items={menuItems}
+        onClick={handleMenuClick}
+      />
+    </Layout.Sidebar>
   );
 }
 
-export default Layout;
+export default () => (
+  <div style={{ height: 400, overflow: 'auto' }}>
+    <Layout
+      footer={
+        <div>FOOTER</div>
+      }
+      header={
+        <Header logo={<h1 style={{ whiteSpace: 'nowrap', textAlign: 'center', fontSize: '24px', fontWeight: 'bold' }}>AI Underwrite</h1>} />
+      }
+      sidebar={
+        <Sidebar />
+      }
+    >
+      <Outlet />
+    </Layout>
+  </div>
+);
 
