@@ -396,14 +396,16 @@ function ProjectPage() {
           <div
             style={{ display: "flex", flexDirection: "column", gap: "16px" }}
           >
-            {dependencies.map((dependency) => (
-              <DependencyCard
-                key={dependency.id}
-                dependency={dependency}
-                projectId={projectId!}
-                onDelete={handleDeleteDependency}
-              />
-            ))}
+            {[...dependencies]
+              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+              .map((dependency) => (
+                <DependencyCard
+                  key={dependency.id}
+                  dependency={dependency}
+                  projectId={projectId!}
+                  onDelete={handleDeleteDependency}
+                />
+              ))}
           </div>
         )}
       </div>

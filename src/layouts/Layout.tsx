@@ -9,6 +9,7 @@ import type { Project } from "../types/project";
 function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
+  
   const [projects, setProjects] = useState<Project[]>([]);
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
 
@@ -77,8 +78,8 @@ function Sidebar() {
 
   const handleDependencyClick = (e: React.MouseEvent, projectId: string, dependencyId: string) => {
     e.stopPropagation();
-    // 導航到 dependency 的翻譯頁面
-    navigate(`/projects/${projectId}/dependencies/${dependencyId}/translate`);
+    // 導航到 dependency 的翻譯頁面（使用 replace 避免歷史記錄堆疊）
+    navigate(`/projects/${projectId}/dependencies/${dependencyId}/translate`, { replace: true });
   };
 
   const isProjectExpanded = (projectId: string) => {
@@ -146,7 +147,9 @@ function Sidebar() {
                   </div>
                   {isExpanded && dependencies.length > 0 && (
                     <ul style={{ listStyle: "none", padding: 0, margin: "4px 0 0 24px" }}>
-                      {dependencies.map((dependency) => (
+                      {[...dependencies]
+                        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                        .map((dependency) => (
                         <li
                           key={dependency.id}
                           onClick={(e) => handleDependencyClick(e, project.id, dependency.id)}
