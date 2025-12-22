@@ -38,7 +38,7 @@ function Sidebar() {
 }
 
 export default () => (
-  <div style={{ height: 400, overflow: 'auto' }}>
+  <div style={{ overflow: 'auto' }}>
     <Layout
       footer={
         <div>FOOTER</div>
