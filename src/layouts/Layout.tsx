@@ -1,27 +1,26 @@
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { Header, Layout, Menu, MenuProps } from '@lobehub/ui';
-import { Folder, Home } from 'lucide-react';
-
+import { Header, Layout, Menu, MenuProps } from "@lobehub/ui";
+import { Folder, Home } from "lucide-react";
 
 function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const menuItems: MenuProps['items'] = [
+  const menuItems: MenuProps["items"] = [
     {
-      key: '/',
+      key: "/",
       icon: Home,
-      label: '首頁',
+      label: "首頁",
     },
     {
-      key: '/projects',
+      key: "/projects",
       icon: Folder,
-      label: 'Project Management',
+      label: "Project Management",
     },
   ];
 
-  const handleMenuClick: MenuProps['onClick'] = (e) => {
+  const handleMenuClick: MenuProps["onClick"] = (e) => {
     navigate(e.key);
   };
 
@@ -38,20 +37,27 @@ function Sidebar() {
 }
 
 export default () => (
-  <div style={{ overflow: 'auto' }}>
+  <div style={{ overflow: "auto" }}>
     <Layout
-      footer={
-        <div>FOOTER</div>
-      }
       header={
-        <Header logo={<h1 style={{ whiteSpace: 'nowrap', textAlign: 'center', fontSize: '24px', fontWeight: 'bold' }}>AI Underwrite</h1>} />
+        <Header
+          logo={
+            <h1
+              style={{
+                whiteSpace: "nowrap",
+                textAlign: "center",
+                fontSize: "24px",
+                fontWeight: "bold",
+              }}
+            >
+              AI Underwrite
+            </h1>
+          }
+        />
       }
-      sidebar={
-        <Sidebar />
-      }
+      sidebar={<Sidebar />}
     >
       <Outlet />
     </Layout>
   </div>
 );
-
