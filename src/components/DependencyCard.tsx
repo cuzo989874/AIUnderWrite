@@ -3,7 +3,6 @@ import { FileTextOutlined, TranslationOutlined, LinkOutlined } from "@ant-design
 import { TrashIcon } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Dependency } from "../types/project";
-import { DependencySummary } from "./DependencySummary";
 
 interface DependencyCardProps {
   dependency: Dependency;
@@ -40,7 +39,7 @@ export const DependencyCard = ({
       style={{
         border: "1px solid #e0e0e0",
         borderRadius: "8px",
-        padding: "16px",
+        padding: "8px 16px",
         backgroundColor: "#fafafa",
       }}
     >
@@ -49,24 +48,38 @@ export const DependencyCard = ({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-start",
-          marginBottom: "12px",
+          marginBottom: "8px",
         }}
       >
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0, marginTop: 6 }}>
           <div
             style={{
               display: "flex",
               alignItems: "center",
               gap: "8px",
               marginBottom: "8px",
+              minWidth: 0,
             }}
           >
-            {dependency.type === "file" ? (
-              <FileTextOutlined style={{ color: "#1890ff" }} />
-            ) : (
-              <FileTextOutlined style={{ color: "#52c41a" }} />
-            )}
-            <h4 style={{ margin: 0 }}>{dependency.name}</h4>
+            <div style={{ flexShrink: 0 }}>
+              {dependency.type === "file" ? (
+                <FileTextOutlined style={{ color: "#1890ff" }} />
+              ) : (
+                <FileTextOutlined style={{ color: "#52c41a" }} />
+              )}
+            </div>
+            <h4 
+              style={{ 
+                margin: 0,
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {dependency.name}
+            </h4>
             <span
               style={{
                 fontSize: "12px",
@@ -75,6 +88,7 @@ export const DependencyCard = ({
                 backgroundColor:
                   dependency.type === "file" ? "#e6f7ff" : "#f6ffed",
                 borderRadius: "4px",
+                flexShrink: 0,
               }}
             >
               {dependency.type === "file" ? "檔案" : "純文字"}
@@ -84,7 +98,7 @@ export const DependencyCard = ({
             Created: {new Date(dependency.createdAt).toLocaleString()}
           </p>
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexShrink: 0 }}>
           {onLink && (
             <Button
               type="text"
@@ -114,7 +128,7 @@ export const DependencyCard = ({
         </div>
       </div>
 
-      <DependencySummary dependency={dependency} />
+      {/* <DependencySummary dependency={dependency} /> */}
     </div>
   );
 };
