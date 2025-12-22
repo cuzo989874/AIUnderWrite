@@ -1,5 +1,5 @@
 import { Button } from "@lobehub/ui";
-import { FileTextOutlined, TranslationOutlined } from "@ant-design/icons";
+import { FileTextOutlined, TranslationOutlined, LinkOutlined } from "@ant-design/icons";
 import { TrashIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Dependency } from "../types/project";
@@ -9,17 +9,25 @@ interface DependencyCardProps {
   dependency: Dependency;
   projectId: string;
   onDelete: (dependencyId: string) => void;
+  onLink?: (dependency: Dependency) => void;
 }
 
 export const DependencyCard = ({
   dependency,
   projectId,
   onDelete,
+  onLink,
 }: DependencyCardProps) => {
   const navigate = useNavigate();
 
   const handleTranslateClick = () => {
     navigate(`/projects/${projectId}/dependencies/${dependency.id}/translate`);
+  };
+
+  const handleLinkClick = () => {
+    if (onLink) {
+      onLink(dependency);
+    }
   };
 
   return (
@@ -72,6 +80,16 @@ export const DependencyCard = ({
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          {onLink && (
+            <Button
+              type="text"
+              size="small"
+              icon={<LinkOutlined />}
+              onClick={handleLinkClick}
+            >
+              Link
+            </Button>
+          )}
           <Button
             type="text"
             size="small"

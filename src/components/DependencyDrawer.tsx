@@ -17,6 +17,7 @@ interface DependencyDrawerProps {
   project: Project;
   projectId: string;
   onUpdate: (updatedProject: Project) => void;
+  onLink?: (dependency: Dependency) => void;
 }
 
 export const DependencyDrawer = ({
@@ -25,6 +26,7 @@ export const DependencyDrawer = ({
   project,
   projectId,
   onUpdate,
+  onLink,
 }: DependencyDrawerProps) => {
   const [dependencies, setDependencies] = useState<Dependency[]>(
     project.dependencies || []
@@ -281,6 +283,7 @@ export const DependencyDrawer = ({
                 dependency={dependency}
                 projectId={projectId}
                 onDelete={handleDeleteDependency}
+                onLink={onLink}
               />
             ))}
           </div>
