@@ -1,14 +1,21 @@
 import { useEffect, useRef } from "react";
 import { Spin } from "antd";
-import type { ChatMessage } from "../types/project";
+import type { ChatMessage, Dependency } from "../types/project";
 import { MessageBubble } from "./MessageBubble";
 
 interface MessageListProps {
   messages: ChatMessage[];
   isLoading?: boolean;
+  dependencies?: Dependency[];
+  onMentionClick?: (dependency: Dependency) => void;
 }
 
-export const MessageList = ({ messages, isLoading = false }: MessageListProps) => {
+export const MessageList = ({
+  messages,
+  isLoading = false,
+  dependencies = [],
+  onMentionClick,
+}: MessageListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,7 +42,12 @@ export const MessageList = ({ messages, isLoading = false }: MessageListProps) =
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} />
+        <MessageBubble
+          key={message.id}
+          message={message}
+          dependencies={dependencies}
+          onMentionClick={onMentionClick}
+        />
       ))}
       {isLoading && (
         <div

@@ -1,19 +1,122 @@
 import ReactMarkdown from "react-markdown";
-import type { ChatMessage } from "../types/project";
+import type { ChatMessage, Dependency } from "../types/project";
 import { chatMarkdownComponents } from "../utils/markdownComponents";
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  dependencies?: Dependency[];
+  onMentionClick?: (dependency: Dependency) => void;
 }
 
-export const MessageBubble = ({ message }: MessageBubbleProps) => {
+// 渲染消息内容，将 @{{DependencyName}} 转换为蓝色链接
+const renderMessageContent = (
+  content: string,
+  isUser: boolean,
+  dependencies: Dependency[] = [],
+  onMentionClick?: (dependency: Dependency) => void
+) => {
+  // 匹配 @{{DependencyName}} 格式
+  const mentionRegex = /@([^\s@]+)/g;
+  const parts: (string | React.ReactElement)[] = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = mentionRegex.exec(content)) !== null) {
+    // 添加 @ 之前的文本
+    if (match.index > lastIndex) {
+      parts.push(content.substring(lastIndex, match.index));
+    }
+    
+    // 添加 @{{DependencyName}} 作为蓝色链接
+    const dependencyName = match[1];
+    const dependency = dependencies.find((dep) => dep.name === dependencyName);
+    
+    parts.push(
+      <span
+        key={match.index}
+        style={{
+          color: isUser ? "#fff" : "#1890ff",
+          fontWeight: 500,
+          textDecoration: "underline",
+          cursor: dependency && onMentionClick ? "pointer" : "default",
+          backgroundColor: dependency && onMentionClick ? (isUser ? "rgba(255,255,255,0.2)" : "rgba(24,144,255,0.1)") : "transparent",
+          padding: dependency && onMentionClick ? "2px 4px" : "0",
+          borderRadius: dependency && onMentionClick ? "4px" : "0",
+        }}
+        onClick={() => {
+          if (dependency && onMentionClick) {
+            onMentionClick(dependency);
+          }
+        }}
+      >
+        @{dependencyName}
+      </span>
+    );
+    
+    lastIndex = mentionRegex.lastIndex;
+  }
+  
+  // 添加剩余的文本
+  if (lastIndex < content.length) {
+    parts.push(content.substring(lastIndex));
+  }
+  
+  return parts.length > 0 ? parts : content;
+};
+
+export const MessageBubble = ({
+  message,
+  dependencies = [],
+  onMentionClick,
+}: MessageBubbleProps) => {
   const isUser = message.role === "user";
+  
+  // 格式化时间戳
+  const formatTimestamp = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const minutes = Math.floor(diff / 60000);
+    const days = Math.floor(diff / 86400000);
+    
+    // 如果是今天，显示时间
+    if (date.toDateString() === now.toDateString()) {
+      if (minutes < 1) {
+        return "剛剛";
+      } else if (minutes < 60) {
+        return `${minutes} 分鐘前`;
+      } else {
+        return date.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+      }
+    }
+    
+    // 如果是昨天
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (date.toDateString() === yesterday.toDateString()) {
+      return `昨天 ${date.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}`;
+    }
+    
+    // 如果是一周内
+    if (days < 7) {
+      return `${days} 天前`;
+    }
+    
+    // 否则显示完整日期和时间
+    return date.toLocaleString("zh-TW", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
   return (
     <div
       style={{
         display: "flex",
-        justifyContent: isUser ? "flex-end" : "flex-start",
+        flexDirection: "column",
+        alignItems: isUser ? "flex-end" : "flex-start",
       }}
     >
       <div
@@ -33,10 +136,20 @@ export const MessageBubble = ({ message }: MessageBubbleProps) => {
             </ReactMarkdown>
           ) : (
             <div style={{ whiteSpace: "pre-wrap", lineHeight: "1.6" }}>
-              {message.content}
+              {renderMessageContent(message.content, isUser, dependencies, onMentionClick)}
             </div>
           )}
         </div>
+      </div>
+      <div
+        style={{
+          fontSize: "11px",
+          color: "#999",
+          marginTop: "4px",
+          padding: "0 4px",
+        }}
+      >
+        {formatTimestamp(message.createdAt)}
       </div>
     </div>
   );
