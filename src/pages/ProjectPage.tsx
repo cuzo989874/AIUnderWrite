@@ -7,7 +7,7 @@ import {
   FileTextOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, TrashIcon } from "lucide-react";
 import type { UploadFile, UploadProps, MenuProps } from "antd";
 import "@toast-ui/editor/dist/toastui-editor.css";
 import { Editor } from "@toast-ui/react-editor";
@@ -17,8 +17,8 @@ interface Dependency {
   id: string;
   type: "file" | "text";
   name: string;
-  content?: string; // 纯文字内容（markdown）
-  file?: UploadFile; // 文件对象
+  content?: string; // 純文字內容（markdown）
+  file?: UploadFile; // 檔案物件
   createdAt: string;
 }
 
@@ -46,7 +46,7 @@ function ProjectPage() {
       return;
     }
 
-    // 从 localStorage 加载项目数据
+    // 從 localStorage 載入專案資料
     const projects = JSON.parse(localStorage.getItem("projects") || "[]");
     const foundProject = projects.find((p: Project) => p.id === projectId);
 
@@ -54,7 +54,7 @@ function ProjectPage() {
       setProject(foundProject);
       setDependencies(foundProject.dependencies || []);
     } else {
-      // 如果项目不存在，创建新项目
+      // 如果專案不存在，建立新專案
       const newProject: Project = {
         id: projectId,
         name: `Project ${projectId}`,
@@ -63,7 +63,7 @@ function ProjectPage() {
         dependencies: [],
       };
       setProject(newProject);
-      // 保存到 localStorage
+      // 儲存到 localStorage
       projects.push(newProject);
       localStorage.setItem("projects", JSON.stringify(projects));
     }
@@ -88,7 +88,7 @@ function ProjectPage() {
   const handleTextModalOk = () => {
     const markdown = editorRef.current?.getInstance().getMarkdown() || "";
     if (!markdown.trim()) {
-      message.warning("请输入内容");
+      message.warning("請輸入內容");
       return;
     }
 
@@ -104,14 +104,14 @@ function ProjectPage() {
     setDependencies(updatedDependencies);
     saveProject(updatedDependencies);
     setIsTextModalOpen(false);
-    // 清空编辑器
+    // 清空編輯器
     editorRef.current?.getInstance().reset();
-    message.success("纯文字 Dependency 已创建");
+    message.success("純文字 Dependency 已建立");
   };
 
   const handleTextModalCancel = () => {
     setIsTextModalOpen(false);
-    // 清空编辑器
+    // 清空編輯器
     editorRef.current?.getInstance().reset();
   };
 
@@ -119,7 +119,7 @@ function ProjectPage() {
     const { fileList } = info;
     setUploadFileList(fileList);
 
-    // 当文件上传成功时，添加到 dependencies
+    // 當檔案上傳成功時，新增到 dependencies
     setDependencies((prevDependencies) => {
       const newDependencies = [...prevDependencies];
       let hasNewFile = false;
@@ -138,7 +138,7 @@ function ProjectPage() {
           };
           newDependencies.push(newDependency);
           hasNewFile = true;
-          message.success(`${file.name} 已添加为 Dependency`);
+          message.success(`${file.name} 已新增為 Dependency`);
         }
       });
 
@@ -150,17 +150,17 @@ function ProjectPage() {
     });
 
     if (info.file.status === "error") {
-      message.error(`${info.file.name} 文件上传失败`);
+      message.error(`${info.file.name} 檔案上傳失敗`);
     }
   };
 
-  // 自定义上传处理（目前只是模拟，实际应该调用后端 API）
+  // 自訂上傳處理（目前只是模擬，實際應該呼叫後端 API）
   const customRequest: UploadProps["customRequest"] = async (options) => {
     const { onSuccess, onError, file } = options;
 
     try {
-      // 这里应该调用实际的上传 API
-      // 目前只是模拟成功
+      // 這裡應該呼叫實際的上傳 API
+      // 目前只是模擬成功
       setTimeout(() => {
         onSuccess?.({
           url: URL.createObjectURL(file as File),
@@ -178,33 +178,39 @@ function ProjectPage() {
     );
     setDependencies(updatedDependencies);
     saveProject(updatedDependencies);
-    message.success("Dependency 已删除");
+    message.success("Dependency 已刪除");
   };
 
   const menuItems: MenuProps["items"] = [
     {
       key: "text",
-      label: "纯文字",
+      label: "純文字",
       icon: <FileTextOutlined />,
       onClick: handleAddText,
     },
     {
       key: "file",
-      label: "上传文件",
+      label: "上傳檔案",
       icon: <UploadOutlined />,
       onClick: () => {
-        // 触发文件上传
+        // 觸發檔案上傳
         uploadRef.current?.click();
       },
     },
   ];
 
   if (!project) {
-    return <div>加载中...</div>;
+    return <div>載入中...</div>;
   }
 
   return (
-    <div style={{ padding: "24px" }}>
+    <div
+      style={{
+        padding: "16px", 
+        height: "calc(100dvh - 64px)",
+        overflow: "auto",
+      }}
+    >
       <div
         style={{
           marginBottom: "24px",
@@ -240,7 +246,7 @@ function ProjectPage() {
         </Dropdown>
       </div>
 
-      {/* 隐藏的文件上传组件 */}
+      {/* 隱藏的檔案上傳元件 */}
       <div style={{ display: "none" }}>
         <Upload
           customRequest={customRequest}
@@ -249,9 +255,9 @@ function ProjectPage() {
           multiple
           showUploadList={false}
         >
-          {/* 使用 antd Button 因为需要 ref 支持，且是 Upload 组件的特殊用法 */}
+          {/* 使用 antd Button 因為需要 ref 支援，且是 Upload 元件的特殊用法 */}
           <button ref={uploadRef} style={{ display: "none" }}>
-            上传
+            上傳
           </button>
         </Upload>
       </div>
@@ -263,7 +269,7 @@ function ProjectPage() {
         </h3>
         {dependencies.length === 0 ? (
           <p style={{ color: "#999", textAlign: "center", padding: "40px 0" }}>
-            还没有 Dependency，点击上方的 Add 按钮添加
+            還沒有 Dependency，點擊上方的 Add 按鈕新增
           </p>
         ) : (
           <div
@@ -312,7 +318,7 @@ function ProjectPage() {
                           borderRadius: "4px",
                         }}
                       >
-                        {dependency.type === "file" ? "文件" : "纯文字"}
+                        {dependency.type === "file" ? "檔案" : "純文字"}
                       </span>
                     </div>
                     <p style={{ color: "#666", fontSize: "12px", margin: 0 }}>
@@ -325,7 +331,7 @@ function ProjectPage() {
                     size="small"
                     onClick={() => handleDeleteDependency(dependency.id)}
                   >
-                    删除
+                    <TrashIcon size={16} />
                   </Button>
                 </div>
 
@@ -553,14 +559,14 @@ function ProjectPage() {
         )}
       </div>
 
-      {/* 纯文字 Modal */}
+      {/* 純文字 Modal */}
       <Modal
-        title="创建纯文字 Dependency"
+        title="建立純文字 Dependency"
         open={isTextModalOpen}
         onOk={handleTextModalOk}
         onCancel={handleTextModalCancel}
         width={900}
-        okText="创建"
+        okText="建立"
         cancelText="取消"
         styles={{ body: { padding: "24px" } }}
       >

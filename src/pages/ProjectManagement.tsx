@@ -80,15 +80,15 @@ function ProjectManagement() {
   const [projects, setProjects] = useState<Project[]>([]);
 
   useEffect(() => {
-    // 从 localStorage 加载项目列表
+    // 從 localStorage 載入專案列表
     const savedProjects = JSON.parse(localStorage.getItem('projects') || '[]');
     setProjects(savedProjects);
   }, []);
 
   const handleCreateProject = () => {
-    // 生成新的项目 ID
+    // 產生新的專案 ID
     const newProjectId = `project-${Date.now()}`;
-    // 直接导航到新项目页面，页面会自动创建项目
+    // 直接導航到新專案頁面，頁面會自動建立專案
     navigate(`/projects/${newProjectId}`);
   };
 
@@ -106,7 +106,7 @@ function ProjectManagement() {
     <div style={{ padding: "8px 24px" }}>
       <h2 style={{ marginBottom: 16 }}>Project Management</h2>
       <p style={{ color: "#666", marginBottom: 16 }}>
-        管理您的專案，建立新專案並上傳文件進行分析
+        管理您的專案，建立新專案並上傳檔案進行分析
       </p>
       <Button 
         type="primary" 
