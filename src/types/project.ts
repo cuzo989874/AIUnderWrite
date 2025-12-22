@@ -14,11 +14,27 @@ export interface Dependency {
   isTranslating?: boolean; // 是否正在翻譯
 }
 
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+}
+
+export interface Chat {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Project {
   id: string;
   name: string;
   description: string;
   createdAt: string;
   dependencies: Dependency[];
+  chats?: Chat[];
 }
 
