@@ -264,20 +264,6 @@ function ProjectPage() {
         <h2 style={{ margin: 0 }}>{project.name}</h2>
       </div>
 
-      {/* 大的 Add 按钮 */}
-      <div style={{ marginBottom: "16px" }}>
-        <Dropdown
-          menu={{ items: menuItems }}
-          trigger={["click"]}
-          placement="bottom"
-        >
-          <Button type="primary">
-            <PlusOutlined size={18} />
-            Add Dependency
-          </Button>
-        </Dropdown>
-      </div>
-
       {/* 隱藏的檔案上傳元件 */}
       <div style={{ display: "none" }}>
         <Upload
@@ -295,12 +281,31 @@ function ProjectPage() {
 
       {/* Dependency 列表 */}
       <div>
-        <h3 style={{ marginBottom: "16px" }}>
-          Dependencies ({dependencies.length})
-        </h3>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: "16px",
+          }}
+        >
+          <h3 style={{ margin: 0 }}>
+            Dependencies ({dependencies.length})
+          </h3>
+          <Dropdown
+            menu={{ items: menuItems }}
+            trigger={["click"]}
+            placement="bottom"
+          >
+            <Button type="primary">
+              <PlusOutlined size={18} />
+              Add Dependency
+            </Button>
+          </Dropdown>
+        </div>
         {dependencies.length === 0 ? (
           <p style={{ color: "#999", textAlign: "center", padding: "40px 0" }}>
-            還沒有 Dependency，點擊上方的 Add 按鈕新增
+            還沒有 Dependency，點擊右側的 Add Dependency 按鈕新增
           </p>
         ) : (
           <div
