@@ -16,13 +16,12 @@ function Sidebar() {
     const allChats: Array<{ chat: Chat; projectId: string; projectName: string }> = [];
 
     projects.forEach((project) => {
-      if (project.chats && project.chats.length > 0) {
-        project.chats.forEach((chat) => {
-          allChats.push({
-            chat,
-            projectId: project.id,
-            projectName: project.name,
-          });
+      // 每個項目只有一個 chat
+      if (project.chat) {
+        allChats.push({
+          chat: project.chat,
+          projectId: project.id,
+          projectName: project.name,
         });
       }
     });
@@ -51,8 +50,9 @@ function Sidebar() {
     navigate(e.key);
   };
 
-  const handleChatClick = (projectId: string, chatId: string) => {
-    navigate(`/projects/${projectId}/chat/${chatId}`);
+  const handleChatClick = (projectId: string) => {
+    // 每個項目只有一個 chat，直接導航到項目的 chat 頁面
+    navigate(`/projects/${projectId}/chat`);
   };
 
   return (
@@ -114,24 +114,24 @@ function Sidebar() {
             {recentChats.map(({ chat, projectId, projectName }) => (
               <div
                 key={chat.id}
-                onClick={() => handleChatClick(projectId, chat.id)}
+                onClick={() => handleChatClick(projectId)}
                 style={{
                   padding: '8px 12px',
                   borderRadius: '6px',
                   cursor: 'pointer',
-                  backgroundColor: location.pathname.includes(`/chat/${chat.id}`)
+                  backgroundColor: location.pathname.includes(`/projects/${projectId}/chat`)
                     ? 'var(--bg-hover)'
                     : 'transparent',
                   transition: 'background-color 0.2s',
                   border: '1px solid transparent',
                 }}
                 onMouseEnter={(e) => {
-                  if (!location.pathname.includes(`/chat/${chat.id}`)) {
+                  if (!location.pathname.includes(`/projects/${projectId}/chat`)) {
                     e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
                   }
                 }}
                 onMouseLeave={(e) => {
-                  if (!location.pathname.includes(`/chat/${chat.id}`)) {
+                  if (!location.pathname.includes(`/projects/${projectId}/chat`)) {
                     e.currentTarget.style.backgroundColor = 'transparent';
                   }
                 }}

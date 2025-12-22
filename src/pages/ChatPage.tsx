@@ -10,7 +10,7 @@ import { DependencyDrawer } from "../components/DependencyDrawer";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
 
 function ChatPage() {
-  const { projectId, chatId } = useParams<{ projectId: string; chatId: string }>();
+  const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const [project, setProject] = useState<Project | null>(null);
   const [chat, setChat] = useState<Chat | null>(null);
@@ -22,7 +22,7 @@ function ChatPage() {
 
   useEffect(() => {
     if (!projectId) {
-      navigate("/projects");
+      navigate("/");
       return;
     }
 
@@ -33,15 +33,9 @@ function ChatPage() {
     if (foundProject) {
       setProject(foundProject);
       
-      // 如果有 chatId，載入對應的對話
-      if (chatId) {
-        const foundChat = foundProject.chats?.find((c: Chat) => c.id === chatId);
-        if (foundChat) {
-          setChat(foundChat);
-        } else {
-          message.error("對話不存在");
-          navigate(`/projects/${projectId}`);
-        }
+      // 如果項目已有 chat，載入它；否則創建新 chat
+      if (foundProject.chat) {
+        setChat(foundProject.chat);
       } else {
         // 創建新對話並立即保存
         const newChat: Chat = {
@@ -52,26 +46,21 @@ function ChatPage() {
           updatedAt: new Date().toISOString(),
         };
         
-        // 先保存到 localStorage
+        // 保存到 localStorage
         const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
         if (projectIndex !== -1) {
-          if (!projects[projectIndex].chats) {
-            projects[projectIndex].chats = [];
-          }
-          projects[projectIndex].chats!.push(newChat);
+          projects[projectIndex].chat = newChat;
           localStorage.setItem("projects", JSON.stringify(projects));
           setProject(projects[projectIndex]);
         }
         
         setChat(newChat);
-        // 導航到帶 chatId 的 URL
-        navigate(`/projects/${projectId}/chat/${newChat.id}`, { replace: true });
       }
     } else {
       message.error("專案不存在");
-      navigate("/projects");
+      navigate("/");
     }
-  }, [projectId, chatId, navigate]);
+  }, [projectId, navigate]);
 
 
   const saveChat = (updatedChat: Chat) => {
@@ -80,20 +69,7 @@ function ChatPage() {
     const projects = JSON.parse(localStorage.getItem("projects") || "[]");
     const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
     if (projectIndex !== -1) {
-      if (!projects[projectIndex].chats) {
-        projects[projectIndex].chats = [];
-      }
-      
-      const chatIndex = projects[projectIndex].chats!.findIndex(
-        (c: Chat) => c.id === updatedChat.id
-      );
-      
-      if (chatIndex !== -1) {
-        projects[projectIndex].chats![chatIndex] = updatedChat;
-      } else {
-        projects[projectIndex].chats!.push(updatedChat);
-      }
-      
+      projects[projectIndex].chat = updatedChat;
       localStorage.setItem("projects", JSON.stringify(projects));
       setProject(projects[projectIndex]);
       setChat(updatedChat);
@@ -244,7 +220,7 @@ function ChatPage() {
         project={project}
         chat={chat}
         projectId={projectId!}
-        onBack={() => navigate(`/projects/${projectId}`)}
+        onBack={() => navigate("/")}
         onOpenDependencies={() => setIsDependencyDrawerOpen(true)}
       />
 

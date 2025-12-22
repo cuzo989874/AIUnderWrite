@@ -35,6 +35,6 @@ export interface Project {
   description: string;
   createdAt: string;
   dependencies: Dependency[];
-  chats?: Chat[];
+  chat?: Chat; // Single chat per project
 }
 

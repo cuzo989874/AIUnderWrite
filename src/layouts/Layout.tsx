@@ -72,8 +72,8 @@ function Sidebar() {
         return new Set([projectId]);
       }
     });
-    // 導航到項目頁面
-    navigate(`/projects/${projectId}`);
+    // 導航到項目的 chat 頁面
+    navigate(`/projects/${projectId}/chat`);
   };
 
   const handleDependencyClick = (e: React.MouseEvent, projectId: string, dependencyId: string) => {
