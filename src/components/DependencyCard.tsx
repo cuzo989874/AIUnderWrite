@@ -1,7 +1,7 @@
 import { Button } from "@lobehub/ui";
 import { FileTextOutlined, TranslationOutlined, LinkOutlined } from "@ant-design/icons";
 import { TrashIcon } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import type { Dependency } from "../types/project";
 import { DependencySummary } from "./DependencySummary";
 
@@ -19,9 +19,14 @@ export const DependencyCard = ({
   onLink,
 }: DependencyCardProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleTranslateClick = () => {
-    navigate(`/projects/${projectId}/dependencies/${dependency.id}/translate`);
+    // 如果当前在 chat 页面，不使用 replace，以便返回时可以回到 chat 页面
+    const isFromChat = location.pathname.includes('/chat');
+    navigate(`/projects/${projectId}/dependencies/${dependency.id}/translate`, { 
+      replace: !isFromChat 
+    });
   };
 
   const handleLinkClick = () => {

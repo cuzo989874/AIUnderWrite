@@ -279,7 +279,7 @@ function TranslationPage() {
   useEffect(() => {
     // 當語系改變時（且已經初始化），更新 URL 參數並重新翻譯
     if (isInitialized && dependency && targetLanguage) {
-      setSearchParams({ lang: targetLanguage });
+      setSearchParams({ lang: targetLanguage }, { replace: true });
       handleTranslate(targetLanguage);
     }
   }, [targetLanguage, isInitialized]);
@@ -427,7 +427,7 @@ function TranslationPage() {
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
             <Button
               icon={<ArrowLeftIcon size={16} />}
-              onClick={() => navigate(`/projects/${projectId}`)}
+              onClick={() => navigate(-1)}
             >
               返回
             </Button>
