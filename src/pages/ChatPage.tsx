@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { message, Spin } from "antd";
-import type { Project, Chat, ChatMessage } from "../types/project";
+import type { Project, Chat, ChatMessage, Dependency } from "../types/project";
 import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
 import { ChatHeader } from "../components/ChatHeader";
 import { MessageList } from "../components/MessageList";
 import { ChatInput } from "../components/ChatInput";
 import { DependencyDrawer } from "../components/DependencyDrawer";
+import { DependencyDetailModal } from "../components/DependencyDetailModal";
 
 function ChatPage() {
   const { projectId, chatId } = useParams<{ projectId: string; chatId: string }>();
@@ -16,6 +17,8 @@ function ChatPage() {
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isDependencyDrawerOpen, setIsDependencyDrawerOpen] = useState(false);
+  const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
+  const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
 
   useEffect(() => {
     if (!projectId) {
@@ -116,6 +119,57 @@ function ChatPage() {
   };
 
 
+  const handleInsertMention = (dependency: Dependency) => {
+    // 獲取當前光標位置（如果可能）
+    const textArea = document.activeElement as HTMLTextAreaElement;
+    const cursorPos = textArea?.selectionStart || inputValue.length;
+    
+    // 從光標位置向前查找最近的 @
+    let lastAtIndex = -1;
+    for (let i = cursorPos - 1; i >= 0; i--) {
+      if (inputValue[i] === '@') {
+        lastAtIndex = i;
+        break;
+      }
+      // 如果遇到空格或換行，停止查找
+      if (inputValue[i] === ' ' || inputValue[i] === '\n') {
+        break;
+      }
+    }
+    
+    if (lastAtIndex !== -1) {
+      // 找到 @ 後面的文本（直到光標位置），並移除它
+      const beforeMention = inputValue.substring(0, lastAtIndex);
+      const afterMention = inputValue.substring(cursorPos);
+      const mentionText = `@${dependency.name} `;
+      const newValue = beforeMention + mentionText + afterMention;
+      setInputValue(newValue);
+      
+      // 設置光標位置到插入文本之後
+      setTimeout(() => {
+        if (textArea) {
+          const newCursorPos = lastAtIndex + mentionText.length;
+          textArea.setSelectionRange(newCursorPos, newCursorPos);
+          textArea.focus();
+        }
+      }, 0);
+    } else {
+      // 如果沒有找到 @，直接在末尾添加
+      const mentionText = `@${dependency.name} `;
+      setInputValue(inputValue + mentionText);
+    }
+  };
+
+  const handleLinkDependency = (dependency: Dependency) => {
+    const mentionText = `@${dependency.name}`;
+    if (inputValue.trim()) {
+      setInputValue(inputValue + " " + mentionText);
+    } else {
+      setInputValue(mentionText);
+    }
+    setIsDependencyDrawerOpen(false);
+  };
+
   const handleSendMessage = async () => {
     if (!inputValue.trim() || !chat || isLoading) return;
 
@@ -203,7 +257,15 @@ function ChatPage() {
           backgroundColor: "#f5f5f5",
         }}
       >
-        <MessageList messages={chat.messages} isLoading={isLoading} />
+        <MessageList
+          messages={chat.messages}
+          isLoading={isLoading}
+          dependencies={project.dependencies || []}
+          onMentionClick={(dependency) => {
+            setSelectedDependency(dependency);
+            setIsDependencyDetailOpen(true);
+          }}
+        />
       </div>
 
       {/* 輸入框 */}
@@ -212,6 +274,8 @@ function ChatPage() {
         onChange={setInputValue}
         onSend={handleSendMessage}
         isLoading={isLoading}
+        dependencies={project.dependencies || []}
+        onInsertMention={handleInsertMention}
       />
 
       {/* Dependencies Drawer */}
@@ -224,8 +288,20 @@ function ChatPage() {
           onUpdate={(updatedProject) => {
             setProject(updatedProject);
           }}
+          onLink={handleLinkDependency}
         />
       )}
+
+      {/* Dependency Detail Modal */}
+      <DependencyDetailModal
+        open={isDependencyDetailOpen}
+        dependency={selectedDependency}
+        projectId={projectId!}
+        onClose={() => {
+          setIsDependencyDetailOpen(false);
+          setSelectedDependency(null);
+        }}
+      />
     </div>
   );
 }
