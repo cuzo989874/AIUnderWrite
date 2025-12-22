@@ -10,7 +10,7 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<ProjectManagement />} />
         <Route path="projects" element={<ProjectManagement />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />
         <Route
