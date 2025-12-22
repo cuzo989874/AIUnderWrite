@@ -1,15 +1,16 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@lobehub/ui";
-import { Upload, message, Dropdown } from "antd";
+import { Upload, message, Dropdown, Card } from "antd";
 import {
   UploadOutlined,
   FileTextOutlined,
   PlusOutlined,
+  MessageOutlined,
 } from "@ant-design/icons";
 import { ArrowLeftIcon } from "lucide-react";
 import type { UploadFile, UploadProps, MenuProps } from "antd";
-import type { Dependency, Project } from "../types/project";
+import type { Dependency, Project, Chat } from "../types/project";
 import { generateAISummary } from "../utils/aiUtils";
 import { DependencyCard } from "../components/DependencyCard";
 import { AddDependencyModal } from "../components/AddDependencyModal";
@@ -17,8 +18,10 @@ import { AddDependencyModal } from "../components/AddDependencyModal";
 function ProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const [project, setProject] = useState<Project | null>(null);
   const [dependencies, setDependencies] = useState<Dependency[]>([]);
+  const [chats, setChats] = useState<Chat[]>([]);
   const [isTextModalOpen, setIsTextModalOpen] = useState(false);
   const [uploadFileList, setUploadFileList] = useState<UploadFile[]>([]);
   const uploadRef = useRef<any>(null);
@@ -36,6 +39,7 @@ function ProjectPage() {
     if (foundProject) {
       setProject(foundProject);
       setDependencies(foundProject.dependencies || []);
+      setChats(foundProject.chats || []);
     } else {
       // 如果專案不存在，建立新專案
       const newProject: Project = {
@@ -50,7 +54,7 @@ function ProjectPage() {
       projects.push(newProject);
       localStorage.setItem("projects", JSON.stringify(projects));
     }
-  }, [projectId, navigate]);
+  }, [projectId, navigate, location.pathname]);
 
   const saveProject = (updatedDependencies: Dependency[]) => {
     if (!project) return;
@@ -216,6 +220,14 @@ function ProjectPage() {
     message.success("Dependency 已刪除");
   };
 
+  const handleNewChat = () => {
+    navigate(`/projects/${projectId}/chat`);
+  };
+
+  const handleChatClick = (chatId: string) => {
+    navigate(`/projects/${projectId}/chat/${chatId}`);
+  };
+
 
   const menuItems: MenuProps["items"] = [
     {
@@ -252,16 +264,25 @@ function ProjectPage() {
           marginBottom: "24px",
           display: "flex",
           alignItems: "center",
-          gap: "16px",
+          justifyContent: "space-between",
         }}
       >
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <Button
+            icon={<ArrowLeftIcon size={16} />}
+            onClick={() => navigate("/projects")}
+          >
+            返回
+          </Button>
+          <h2 style={{ margin: 0 }}>{project.name}</h2>
+        </div>
         <Button
-          icon={<ArrowLeftIcon size={16} />}
-          onClick={() => navigate("/projects")}
+          type="primary"
+          icon={<MessageOutlined />}
+          onClick={handleNewChat}
         >
-          返回
+          與AI對話
         </Button>
-        <h2 style={{ margin: 0 }}>{project.name}</h2>
       </div>
 
       {/* 隱藏的檔案上傳元件 */}
@@ -278,6 +299,70 @@ function ProjectPage() {
           </button>
         </Upload>
       </div>
+
+      {/* 對話列表 */}
+      {chats.length > 0 && (
+        <div style={{ marginBottom: "32px" }}>
+          <h3 style={{ margin: 0, marginBottom: "16px" }}>
+            對話記錄 ({chats.length})
+          </h3>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
+              gap: "16px",
+            }}
+          >
+            {chats
+              .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+              .map((chat) => (
+                <Card
+                  key={chat.id}
+                  hoverable
+                  onClick={() => handleChatClick(chat.id)}
+                  style={{ cursor: "pointer" }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <MessageOutlined style={{ color: "#1890ff" }} />
+                    <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>
+                      {chat.title}
+                    </h4>
+                  </div>
+                  <p
+                    style={{
+                      margin: 0,
+                      color: "#999",
+                      fontSize: "12px",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {chat.messages.length > 0
+                      ? chat.messages[chat.messages.length - 1].content.substring(0, 50)
+                      : "空對話"}
+                  </p>
+                  <p
+                    style={{
+                      margin: "8px 0 0 0",
+                      color: "#ccc",
+                      fontSize: "11px",
+                    }}
+                  >
+                    {new Date(chat.updatedAt).toLocaleString("zh-TW")}
+                  </p>
+                </Card>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* Dependency 列表 */}
       <div>
