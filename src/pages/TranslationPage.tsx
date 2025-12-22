@@ -5,6 +5,7 @@ import { ArrowLeftIcon, Square, Minus } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import type { Dependency, Project } from "../types/project";
 import { translateContent, LANGUAGE_OPTIONS, getBrowserLanguage } from "../utils/aiUtils";
+import Breadcrumb from "../components/Breadcrumb";
 
 // Markdown 組件樣式配置（與 DependencyContent 相同）
 const markdownComponents = {
@@ -418,30 +419,41 @@ function TranslationPage() {
           borderBottom: "1px solid #e0e0e0",
           backgroundColor: "#fff",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "16px",
+          flexDirection: "column",
+          gap: "12px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <Button
-            icon={<ArrowLeftIcon size={16} />}
-            onClick={() => navigate(`/projects/${projectId}`)}
-          >
-            返回
-          </Button>
-          <h2 style={{ margin: 0 }}>{dependency.name}</h2>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <span style={{ fontWeight: "500" }}>翻譯語系：</span>
-          <Select
-            style={{ width: 150 }}
-            value={targetLanguage}
-            onChange={handleLanguageChange}
-            options={LANGUAGE_OPTIONS}
-            loading={isTranslating}
-          />
-          {isTranslating && <Spin size="small" style={{ marginLeft: "8px" }} />}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <Button
+              icon={<ArrowLeftIcon size={16} />}
+              onClick={() => navigate(`/projects/${projectId}`)}
+            >
+              返回
+            </Button>
+            <Breadcrumb
+              items={[
+                {
+                  title: project.name,
+                  path: `/projects/${projectId}`,
+                },
+                {
+                  title: `Translate ${dependency.name}`,
+                },
+              ]}
+            />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <span style={{ fontWeight: "500" }}>翻譯語系：</span>
+            <Select
+              style={{ width: 150 }}
+              value={targetLanguage}
+              onChange={handleLanguageChange}
+              options={LANGUAGE_OPTIONS}
+              loading={isTranslating}
+            />
+            {isTranslating && <Spin size="small" style={{ marginLeft: "8px" }} />}
+          </div>
         </div>
       </div>
 
