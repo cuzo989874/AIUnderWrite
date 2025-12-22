@@ -1,0 +1,24 @@
+import type { UploadFile } from "antd";
+
+export interface Dependency {
+  id: string;
+  type: "file" | "text";
+  name: string;
+  content?: string; // 純文字內容（markdown）
+  file?: UploadFile; // 檔案物件
+  createdAt: string;
+  summary?: string; // AI 總結的摘要
+  translatedContent?: string; // 翻譯後的內容
+  targetLanguage?: string; // 目標語系
+  isGeneratingSummary?: boolean; // 是否正在生成摘要
+  isTranslating?: boolean; // 是否正在翻譯
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  dependencies: Dependency[];
+}
+

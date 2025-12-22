@@ -1,34 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@lobehub/ui";
-import { Upload, message, Modal, Dropdown } from "antd";
+import { Upload, message, Dropdown } from "antd";
 import {
   UploadOutlined,
   FileTextOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
-import { ArrowLeftIcon, TrashIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import type { UploadFile, UploadProps, MenuProps } from "antd";
-import "@toast-ui/editor/dist/toastui-editor.css";
-import { Editor } from "@toast-ui/react-editor";
-import ReactMarkdown from "react-markdown";
-
-interface Dependency {
-  id: string;
-  type: "file" | "text";
-  name: string;
-  content?: string; // 純文字內容（markdown）
-  file?: UploadFile; // 檔案物件
-  createdAt: string;
-}
-
-interface Project {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string;
-  dependencies: Dependency[];
-}
+import type { Dependency, Project } from "../types/project";
+import { generateAISummary } from "../utils/aiUtils";
+import { DependencyCard } from "../components/DependencyCard";
+import { AddDependencyModal } from "../components/AddDependencyModal";
 
 function ProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -38,7 +22,6 @@ function ProjectPage() {
   const [isTextModalOpen, setIsTextModalOpen] = useState(false);
   const [uploadFileList, setUploadFileList] = useState<UploadFile[]>([]);
   const uploadRef = useRef<any>(null);
-  const editorRef = useRef<Editor>(null);
 
   useEffect(() => {
     if (!projectId) {
@@ -85,34 +68,53 @@ function ProjectPage() {
     setIsTextModalOpen(true);
   };
 
-  const handleTextModalOk = () => {
-    const markdown = editorRef.current?.getInstance().getMarkdown() || "";
-    if (!markdown.trim()) {
-      message.warning("請輸入內容");
-      return;
-    }
-
+  const handleTextModalOk = (markdown: string) => {
     const newDependency: Dependency = {
       id: `dep-${Date.now()}`,
       type: "text",
       name: `Text Dependency ${dependencies.length + 1}`,
       content: markdown,
       createdAt: new Date().toISOString(),
+      isGeneratingSummary: true,
     };
 
     const updatedDependencies = [...dependencies, newDependency];
     setDependencies(updatedDependencies);
     saveProject(updatedDependencies);
     setIsTextModalOpen(false);
-    // 清空編輯器
-    editorRef.current?.getInstance().reset();
-    message.success("純文字 Dependency 已建立");
+    message.success("純文字 Dependency 已建立，正在生成摘要...");
+
+    // 自動調用 AI 總結
+    generateAISummary(markdown)
+      .then((summary) => {
+        setDependencies((prevDeps) => {
+          const updated = prevDeps.map((dep) =>
+            dep.id === newDependency.id
+              ? { ...dep, summary, isGeneratingSummary: false }
+              : dep
+          );
+          saveProject(updated);
+          return updated;
+        });
+        message.success("摘要已生成");
+      })
+      .catch((error) => {
+        console.error("生成摘要失敗:", error);
+        setDependencies((prevDeps) => {
+          const updated = prevDeps.map((dep) =>
+            dep.id === newDependency.id
+              ? { ...dep, isGeneratingSummary: false }
+              : dep
+          );
+          saveProject(updated);
+          return updated;
+        });
+        message.error("生成摘要失敗");
+      });
   };
 
   const handleTextModalCancel = () => {
     setIsTextModalOpen(false);
-    // 清空編輯器
-    editorRef.current?.getInstance().reset();
   };
 
   const handleFileUpload: UploadProps["onChange"] = (info) => {
@@ -123,6 +125,7 @@ function ProjectPage() {
     setDependencies((prevDependencies) => {
       const newDependencies = [...prevDependencies];
       let hasNewFile = false;
+      const newDependencyIds: string[] = [];
 
       fileList.forEach((file) => {
         if (
@@ -135,15 +138,47 @@ function ProjectPage() {
             name: file.name || "Unknown File",
             file: file,
             createdAt: new Date().toISOString(),
+            isGeneratingSummary: true,
           };
           newDependencies.push(newDependency);
+          newDependencyIds.push(file.uid);
           hasNewFile = true;
-          message.success(`${file.name} 已新增為 Dependency`);
+          message.success(`${file.name} 已新增為 Dependency，正在生成摘要...`);
         }
       });
 
       if (hasNewFile) {
         saveProject(newDependencies);
+        
+        // 為每個新檔案自動調用 AI 總結
+        // 注意：實際情況下需要先讀取檔案內容
+        newDependencyIds.forEach((depId) => {
+          const fileContent = `檔案：${fileList.find((f) => f.uid === depId)?.name || "Unknown"}`;
+          generateAISummary(fileContent)
+            .then((summary) => {
+              setDependencies((prevDeps) => {
+                const updated = prevDeps.map((dep) =>
+                  dep.id === depId
+                    ? { ...dep, summary, isGeneratingSummary: false }
+                    : dep
+                );
+                saveProject(updated);
+                return updated;
+              });
+            })
+            .catch((error) => {
+              console.error("生成摘要失敗:", error);
+              setDependencies((prevDeps) => {
+                const updated = prevDeps.map((dep) =>
+                  dep.id === depId
+                    ? { ...dep, isGeneratingSummary: false }
+                    : dep
+                );
+                saveProject(updated);
+                return updated;
+              });
+            });
+        });
       }
 
       return newDependencies;
@@ -180,6 +215,7 @@ function ProjectPage() {
     saveProject(updatedDependencies);
     message.success("Dependency 已刪除");
   };
+
 
   const menuItems: MenuProps["items"] = [
     {
@@ -229,11 +265,7 @@ function ProjectPage() {
       </div>
 
       {/* 大的 Add 按钮 */}
-      <div
-        style={{
-          marginBottom: "16px",
-        }}
-      >
+      <div style={{ marginBottom: "16px" }}>
         <Dropdown
           menu={{ items: menuItems }}
           trigger={["click"]}
@@ -255,7 +287,6 @@ function ProjectPage() {
           multiple
           showUploadList={false}
         >
-          {/* 使用 antd Button 因為需要 ref 支援，且是 Upload 元件的特殊用法 */}
           <button ref={uploadRef} style={{ display: "none" }}>
             上傳
           </button>
@@ -276,318 +307,23 @@ function ProjectPage() {
             style={{ display: "flex", flexDirection: "column", gap: "16px" }}
           >
             {dependencies.map((dependency) => (
-              <div
+              <DependencyCard
                 key={dependency.id}
-                style={{
-                  border: "1px solid #e0e0e0",
-                  borderRadius: "8px",
-                  padding: "16px",
-                  backgroundColor: "#fafafa",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: "12px",
-                  }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        marginBottom: "8px",
-                      }}
-                    >
-                      {dependency.type === "file" ? (
-                        <FileTextOutlined style={{ color: "#1890ff" }} />
-                      ) : (
-                        <FileTextOutlined style={{ color: "#52c41a" }} />
-                      )}
-                      <h4 style={{ margin: 0 }}>{dependency.name}</h4>
-                      <span
-                        style={{
-                          fontSize: "12px",
-                          color: "#999",
-                          padding: "2px 8px",
-                          backgroundColor:
-                            dependency.type === "file" ? "#e6f7ff" : "#f6ffed",
-                          borderRadius: "4px",
-                        }}
-                      >
-                        {dependency.type === "file" ? "檔案" : "純文字"}
-                      </span>
-                    </div>
-                    <p style={{ color: "#666", fontSize: "12px", margin: 0 }}>
-                      Created: {new Date(dependency.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <Button
-                    type="text"
-                    danger
-                    size="small"
-                    onClick={() => handleDeleteDependency(dependency.id)}
-                  >
-                    <TrashIcon size={16} />
-                  </Button>
-                </div>
-
-                {dependency.type === "text" && dependency.content && (
-                  <div
-                    style={{
-                      marginTop: "12px",
-                      padding: "20px",
-                      backgroundColor: "#fff",
-                      borderRadius: "8px",
-                      border: "1px solid #e0e0e0",
-                      lineHeight: "1.8",
-                      fontSize: "15px",
-                      color: "#333",
-                    }}
-                  >
-                    <ReactMarkdown
-                      components={{
-                        h1: ({ node, ...props }) => (
-                          <h1
-                            style={{
-                              fontSize: "28px",
-                              fontWeight: "bold",
-                              marginTop: "24px",
-                              marginBottom: "16px",
-                              color: "#1a1a1a",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        h2: ({ node, ...props }) => (
-                          <h2
-                            style={{
-                              fontSize: "24px",
-                              fontWeight: "bold",
-                              marginTop: "20px",
-                              marginBottom: "14px",
-                              color: "#1a1a1a",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        h3: ({ node, ...props }) => (
-                          <h3
-                            style={{
-                              fontSize: "20px",
-                              fontWeight: "600",
-                              marginTop: "18px",
-                              marginBottom: "12px",
-                              color: "#1a1a1a",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        p: ({ node, ...props }) => (
-                          <p
-                            style={{ marginBottom: "16px", lineHeight: "1.8" }}
-                            {...props}
-                          />
-                        ),
-                        ul: ({ node, ...props }) => (
-                          <ul
-                            style={{
-                              marginBottom: "16px",
-                              paddingLeft: "24px",
-                              lineHeight: "1.8",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        ol: ({ node, ...props }) => (
-                          <ol
-                            style={{
-                              marginBottom: "16px",
-                              paddingLeft: "24px",
-                              lineHeight: "1.8",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        li: ({ node, ...props }) => (
-                          <li style={{ marginBottom: "8px" }} {...props} />
-                        ),
-                        blockquote: ({ node, ...props }) => (
-                          <blockquote
-                            style={{
-                              borderLeft: "4px solid #1890ff",
-                              padding: "12px 16px",
-                              margin: "16px 0",
-                              color: "#666",
-                              fontStyle: "italic",
-                              backgroundColor: "#f5f5f5",
-                              borderRadius: "4px",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        code: ({ node, inline, ...props }: any) =>
-                          inline ? (
-                            <code
-                              style={{
-                                backgroundColor: "#f5f5f5",
-                                padding: "2px 6px",
-                                borderRadius: "3px",
-                                fontSize: "14px",
-                                fontFamily:
-                                  'Monaco, Consolas, "Courier New", monospace',
-                                color: "#e83e8c",
-                              }}
-                              {...props}
-                            />
-                          ) : (
-                            <code
-                              style={{
-                                display: "block",
-                                backgroundColor: "#f5f5f5",
-                                padding: "12px",
-                                borderRadius: "4px",
-                                fontSize: "14px",
-                                fontFamily:
-                                  'Monaco, Consolas, "Courier New", monospace',
-                                overflow: "auto",
-                                marginBottom: "16px",
-                              }}
-                              {...props}
-                            />
-                          ),
-                        a: ({ node, ...props }) => (
-                          <a
-                            style={{ color: "#1890ff", textDecoration: "none" }}
-                            {...props}
-                          />
-                        ),
-                        strong: ({ node, ...props }) => (
-                          <strong
-                            style={{ fontWeight: "600", color: "#1a1a1a" }}
-                            {...props}
-                          />
-                        ),
-                        em: ({ node, ...props }) => (
-                          <em
-                            style={{ fontStyle: "italic", color: "#555" }}
-                            {...props}
-                          />
-                        ),
-                        hr: ({ node, ...props }) => (
-                          <hr
-                            style={{
-                              border: "none",
-                              borderTop: "1px solid #e0e0e0",
-                              margin: "24px 0",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        table: ({ node, ...props }) => (
-                          <table
-                            style={{
-                              width: "100%",
-                              borderCollapse: "collapse",
-                              marginBottom: "16px",
-                              border: "1px solid #e0e0e0",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        th: ({ node, ...props }) => (
-                          <th
-                            style={{
-                              padding: "12px",
-                              backgroundColor: "#f5f5f5",
-                              border: "1px solid #e0e0e0",
-                              textAlign: "left",
-                              fontWeight: "600",
-                            }}
-                            {...props}
-                          />
-                        ),
-                        td: ({ node, ...props }) => (
-                          <td
-                            style={{
-                              padding: "12px",
-                              border: "1px solid #e0e0e0",
-                            }}
-                            {...props}
-                          />
-                        ),
-                      }}
-                    >
-                      {dependency.content}
-                    </ReactMarkdown>
-                  </div>
-                )}
-
-                {dependency.type === "file" && dependency.file && (
-                  <div
-                    style={{
-                      marginTop: "12px",
-                      padding: "12px",
-                      backgroundColor: "#fff",
-                      borderRadius: "4px",
-                      border: "1px solid #e0e0e0",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                      }}
-                    >
-                      <FileTextOutlined />
-                      <span>{dependency.file.name}</span>
-                      {dependency.file.size && (
-                        <span style={{ color: "#999", fontSize: "12px" }}>
-                          ({(dependency.file.size / 1024).toFixed(2)} KB)
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+                dependency={dependency}
+                projectId={projectId!}
+                onDelete={handleDeleteDependency}
+              />
             ))}
           </div>
         )}
       </div>
 
       {/* 純文字 Modal */}
-      <Modal
-        title="建立純文字 Dependency"
+      <AddDependencyModal
         open={isTextModalOpen}
         onOk={handleTextModalOk}
         onCancel={handleTextModalCancel}
-        width={900}
-        okText="建立"
-        cancelText="取消"
-        styles={{ body: { padding: "24px" } }}
-      >
-        <div style={{ marginTop: "16px" }}>
-          <Editor
-            ref={editorRef}
-            initialValue=""
-            height="400px"
-            initialEditType="wysiwyg"
-            useCommandShortcut={true}
-            hideModeSwitch={false}
-            toolbarItems={[
-              ["heading", "bold", "italic", "strike"],
-              ["hr", "quote"],
-              ["ul", "ol", "task", "indent", "outdent"],
-              ["table", "image", "link"],
-              ["code", "codeblock"],
-            ]}
-          />
-        </div>
-      </Modal>
+      />
     </div>
   );
 }
