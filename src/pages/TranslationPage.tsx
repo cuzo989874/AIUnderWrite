@@ -1,11 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Select, Spin, message } from "antd";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, Square, Minus } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import type { Dependency, Project } from "../types/project";
 import { translateContent, LANGUAGE_OPTIONS, getBrowserLanguage } from "../utils/aiUtils";
-import { DependencyContent } from "../components/DependencyContent";
 
 // Markdown 組件樣式配置（與 DependencyContent 相同）
 const markdownComponents = {
@@ -188,6 +187,13 @@ function TranslationPage() {
   const [translatedContent, setTranslatedContent] = useState<string>("");
   const [isTranslating, setIsTranslating] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [leftWidth, setLeftWidth] = useState<number>(50); // 百分比
+  const [isDragging, setIsDragging] = useState(false);
+  const [isLeftMinimized, setIsLeftMinimized] = useState(false);
+  const [isRightMinimized, setIsRightMinimized] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const MIN_WIDTH_PX = 360;
+  const MINIMIZE_THRESHOLD = 60; // 小于60px时最小化
 
   const handleTranslate = async (lang: string) => {
     if (!dependency) return;
@@ -281,6 +287,104 @@ function TranslationPage() {
     setTargetLanguage(lang);
   };
 
+  // 拖拽处理
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDragging || !containerRef.current) return;
+
+      const containerRect = containerRef.current.getBoundingClientRect();
+      const containerWidth = containerRect.width;
+      const mouseX = e.clientX - containerRect.left;
+
+      // 计算百分比
+      const newLeftPercent = (mouseX / containerWidth) * 100;
+      const minPercent = (MIN_WIDTH_PX / containerWidth) * 100;
+      const maxPercent = 100 - minPercent;
+
+      // 如果宽度小于阈值，则最小化左侧
+      if (mouseX < MINIMIZE_THRESHOLD) {
+        setIsLeftMinimized(true);
+        setIsRightMinimized(false);
+        setLeftWidth(0);
+      } 
+      // 如果宽度接近右侧边缘，则最小化右侧
+      else if (mouseX > containerWidth - MINIMIZE_THRESHOLD) {
+        setIsLeftMinimized(false);
+        setIsRightMinimized(true);
+        setLeftWidth(100);
+      } 
+      // 正常范围，确保最小宽度
+      else {
+        const clampedPercent = Math.max(minPercent, Math.min(maxPercent, newLeftPercent));
+        setLeftWidth(clampedPercent);
+        setIsLeftMinimized(false);
+        setIsRightMinimized(false);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    if (isDragging) {
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+    }
+
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [isDragging]);
+
+  const handleLeftTitleClick = () => {
+    if (isLeftMinimized) {
+      setIsLeftMinimized(false);
+      setIsRightMinimized(false);
+      setLeftWidth(50); // 恢复默认50%
+    }
+  };
+
+  const handleRightTitleClick = () => {
+    if (isRightMinimized) {
+      setIsLeftMinimized(false);
+      setIsRightMinimized(false);
+      setLeftWidth(50); // 恢复默认50%
+    }
+  };
+
+  // 左侧区块：缩到最小（最小化左侧）
+  const handleMinimizeLeft = () => {
+    setIsLeftMinimized(true);
+    setIsRightMinimized(false);
+    setLeftWidth(0);
+  };
+
+  // 左侧区块：放到最大（最大化左侧，最小化右侧）
+  const handleMaximizeLeft = () => {
+    setIsLeftMinimized(false);
+    setIsRightMinimized(true);
+    setLeftWidth(100);
+  };
+
+  // 右侧区块：缩到最小（最小化右侧）
+  const handleMinimizeRight = () => {
+    setIsLeftMinimized(false);
+    setIsRightMinimized(true);
+    setLeftWidth(100);
+  };
+
+  // 右侧区块：放到最大（最大化右侧，最小化左侧）
+  const handleMaximizeRight = () => {
+    setIsLeftMinimized(true);
+    setIsRightMinimized(false);
+    setLeftWidth(0);
+  };
+
   if (!project || !dependency) {
     return (
       <div
@@ -343,105 +447,237 @@ function TranslationPage() {
 
       {/* 左右對照內容 */}
       <div
+        ref={containerRef}
         style={{
           flex: 1,
           display: "flex",
           overflow: "hidden",
+          position: "relative",
         }}
       >
         {/* 左側：原文 */}
-        <div
-          style={{
-            flex: 1,
-            borderRight: "1px solid #e0e0e0",
-            display: "flex",
-            flexDirection: "column",
-            backgroundColor: "#fafafa",
-          }}
-        >
+        {isLeftMinimized ? (
           <div
+            onClick={handleLeftTitleClick}
             style={{
-              padding: "16px",
-              borderBottom: "1px solid #e0e0e0",
-              backgroundColor: "#fff",
+              width: "40px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#fafafa",
+              borderRight: "1px solid #e0e0e0",
+              cursor: "pointer",
+              writingMode: "vertical-lr",
             }}
           >
-            <h3 style={{ margin: 0, color: "#666" }}>原文</h3>
+            <h3
+              style={{
+                margin: 0,
+                color: "#666",
+                fontSize: "14px",
+                fontWeight: "500",
+                transform: "rotate(180deg)",
+              }}
+            >
+              原文
+            </h3>
           </div>
+        ) : (
           <div
             style={{
-              flex: 1,
-              padding: "24px",
-              overflow: "auto",
-              lineHeight: "1.8",
-              fontSize: "15px",
-              color: "#333",
+              width: `${leftWidth}%`,
+              minWidth: leftWidth > 0 ? `${MIN_WIDTH_PX}px` : "0px",
+              display: "flex",
+              flexDirection: "column",
+              backgroundColor: "#fafafa",
+              overflow: "hidden",
             }}
           >
-            {dependency.type === "text" ? (
-              <ReactMarkdown components={markdownComponents}>
-                {originalContent}
-              </ReactMarkdown>
-            ) : (
-              <div>
-                <p style={{ marginBottom: "16px" }}>{originalContent}</p>
+            <div
+              style={{
+                padding: "16px",
+                borderBottom: "1px solid #e0e0e0",
+                backgroundColor: "#fff",
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <h3 style={{ margin: 0, color: "#666" }}>原文</h3>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<Minus size={14} />}
+                  onClick={handleMinimizeLeft}
+                  title="缩到最小"
+                />
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<Square size={14} />}
+                  onClick={handleMaximizeLeft}
+                  title="放到最大"
+                />
               </div>
-            )}
+            </div>
+            <div
+              style={{
+                flex: 1,
+                padding: "24px",
+                overflow: "auto",
+                lineHeight: "1.8",
+                fontSize: "15px",
+                color: "#333",
+                minHeight: 0,
+              }}
+            >
+              {dependency.type === "text" ? (
+                <ReactMarkdown components={markdownComponents}>
+                  {originalContent}
+                </ReactMarkdown>
+              ) : (
+                <div>
+                  <p style={{ marginBottom: "16px" }}>{originalContent}</p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* 可拖拽的分隔線 */}
+        {!isLeftMinimized && !isRightMinimized && (
+          <div
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            style={{
+              width: "4px",
+              backgroundColor: isDragging ? "#1890ff" : "#e0e0e0",
+              cursor: "col-resize",
+              flexShrink: 0,
+              position: "relative",
+              zIndex: 10,
+              transition: isDragging ? "none" : "background-color 0.2s",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                left: "-2px",
+                top: 0,
+                bottom: 0,
+                width: "8px",
+                cursor: "col-resize",
+              }}
+            />
+          </div>
+        )}
 
         {/* 右側：譯文 */}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            backgroundColor: "#fff",
-          }}
-        >
+        {isRightMinimized ? (
           <div
+            onClick={handleRightTitleClick}
             style={{
-              padding: "16px",
-              borderBottom: "1px solid #e0e0e0",
-              backgroundColor: "#f0f9ff",
+              width: "40px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#fff",
+              cursor: "pointer",
+              writingMode: "vertical-lr",
             }}
           >
-            <h3 style={{ margin: 0, color: "#0284c7" }}>
+            <h3
+              style={{
+                margin: 0,
+                color: "#0284c7",
+                fontSize: "14px",
+                fontWeight: "500",
+                transform: "rotate(180deg)",
+              }}
+            >
               譯文 ({LANGUAGE_OPTIONS.find((l) => l.value === targetLanguage)?.label || targetLanguage})
             </h3>
           </div>
+        ) : (
           <div
             style={{
               flex: 1,
-              padding: "24px",
-              overflow: "auto",
-              lineHeight: "1.8",
-              fontSize: "15px",
-              color: "#333",
+              minWidth: isRightMinimized ? "0px" : `${MIN_WIDTH_PX}px`,
+              display: "flex",
+              flexDirection: "column",
+              backgroundColor: "#fff",
+              overflow: "hidden",
             }}
           >
-            {isTranslating ? (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  height: "100%",
-                }}
-              >
-                <Spin size="large" />
+            <div
+              style={{
+                padding: "16px",
+                borderBottom: "1px solid #e0e0e0",
+                backgroundColor: "#f0f9ff",
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <h3 style={{ margin: 0, color: "#0284c7" }}>
+                譯文 ({LANGUAGE_OPTIONS.find((l) => l.value === targetLanguage)?.label || targetLanguage})
+              </h3>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<Minus size={14} />}
+                  onClick={handleMinimizeRight}
+                  title="缩到最小"
+                />
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<Square size={14} />}
+                  onClick={handleMaximizeRight}
+                  title="放到最大"
+                />
               </div>
-            ) : translatedContent ? (
-              <ReactMarkdown components={markdownComponents}>
-                {translatedContent}
-              </ReactMarkdown>
-            ) : (
-              <div style={{ color: "#999", textAlign: "center", padding: "40px 0" }}>
-                選擇語系後將自動翻譯
-              </div>
-            )}
+            </div>
+            <div
+              style={{
+                flex: 1,
+                padding: "24px",
+                overflow: "auto",
+                lineHeight: "1.8",
+                fontSize: "15px",
+                color: "#333",
+                minHeight: 0,
+              }}
+            >
+              {isTranslating ? (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    height: "100%",
+                  }}
+                >
+                  <Spin size="large" />
+                </div>
+              ) : translatedContent ? (
+                <ReactMarkdown components={markdownComponents}>
+                  {translatedContent}
+                </ReactMarkdown>
+              ) : (
+                <div style={{ color: "#999", textAlign: "center", padding: "40px 0" }}>
+                  選擇語系後將自動翻譯
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
