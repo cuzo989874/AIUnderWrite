@@ -6,7 +6,7 @@ import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
 import { ChatHeader } from "../components/ChatHeader";
 import { MessageList } from "../components/MessageList";
 import { ChatInput } from "../components/ChatInput";
-import { DependencyDrawer } from "../components/DependencyDrawer";
+import { DependencySidebar } from "../components/DependencySidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
 
 function ChatPage() {
@@ -16,7 +16,7 @@ function ChatPage() {
   const [chat, setChat] = useState<Chat | null>(null);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isDependencyDrawerOpen, setIsDependencyDrawerOpen] = useState(false);
+  const [isDependencySidebarOpen, setIsDependencySidebarOpen] = useState(true);
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
 
@@ -143,7 +143,6 @@ function ChatPage() {
     } else {
       setInputValue(mentionText);
     }
-    setIsDependencyDrawerOpen(false);
   };
 
   const handleSendMessage = async () => {
@@ -207,6 +206,8 @@ function ChatPage() {
     );
   }
 
+  const sidebarOffset = isDependencySidebarOpen ? 400 : 48;
+
   return (
     <div
       style={{
@@ -221,52 +222,72 @@ function ChatPage() {
         chat={chat}
         projectId={projectId!}
         onBack={() => navigate("/projects")}
-        onOpenDependencies={() => setIsDependencyDrawerOpen(true)}
       />
 
-      {/* 消息列表 */}
       <div
         style={{
+          position: "relative",
+          display: "flex",
           flex: 1,
-          overflow: "auto",
-          padding: "24px",
-          backgroundColor: "#f5f5f5",
+          overflow: "hidden",
         }}
       >
-        <MessageList
-          messages={chat.messages}
-          isLoading={isLoading}
-          dependencies={project.dependencies || []}
-          onMentionClick={(dependency) => {
-            setSelectedDependency(dependency);
-            setIsDependencyDetailOpen(true);
+        {/* Dependencies Sidebar */}
+        {project && (
+          <DependencySidebar
+            isOpen={isDependencySidebarOpen}
+            onToggle={() => setIsDependencySidebarOpen(!isDependencySidebarOpen)}
+            project={project}
+            projectId={projectId!}
+            onUpdate={(updatedProject) => {
+              setProject(updatedProject);
+            }}
+            onLink={handleLinkDependency}
+          />
+        )}
+
+        {/* Main Content */}
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            marginLeft: `${sidebarOffset}px`,
+            transition: "margin-left 0.3s ease",
+            overflow: "hidden",
           }}
-        />
+        >
+          {/* 消息列表 */}
+          <div
+            style={{
+              flex: 1,
+              overflow: "auto",
+              padding: "24px",
+              backgroundColor: "#f5f5f5",
+            }}
+          >
+            <MessageList
+              messages={chat.messages}
+              isLoading={isLoading}
+              dependencies={project.dependencies || []}
+              onMentionClick={(dependency) => {
+                setSelectedDependency(dependency);
+                setIsDependencyDetailOpen(true);
+              }}
+            />
+          </div>
+
+          {/* 輸入框 */}
+          <ChatInput
+            value={inputValue}
+            onChange={setInputValue}
+            onSend={handleSendMessage}
+            isLoading={isLoading}
+            dependencies={project.dependencies || []}
+            onInsertMention={handleInsertMention}
+          />
+        </div>
       </div>
-
-      {/* 輸入框 */}
-      <ChatInput
-        value={inputValue}
-        onChange={setInputValue}
-        onSend={handleSendMessage}
-        isLoading={isLoading}
-        dependencies={project.dependencies || []}
-        onInsertMention={handleInsertMention}
-      />
-
-      {/* Dependencies Drawer */}
-      {project && (
-        <DependencyDrawer
-          open={isDependencyDrawerOpen}
-          onClose={() => setIsDependencyDrawerOpen(false)}
-          project={project}
-          projectId={projectId!}
-          onUpdate={(updatedProject) => {
-            setProject(updatedProject);
-          }}
-          onLink={handleLinkDependency}
-        />
-      )}
 
       {/* Dependency Detail Modal */}
       <DependencyDetailModal

@@ -1,6 +1,5 @@
 import { Button } from "antd";
 import { ArrowLeftIcon } from "lucide-react";
-import { FileTextOutlined } from "@ant-design/icons";
 import type { Project, Chat } from "../types/project";
 import Breadcrumb from "./Breadcrumb";
 
@@ -9,7 +8,6 @@ interface ChatHeaderProps {
   chat: Chat;
   projectId: string;
   onBack: () => void;
-  onOpenDependencies?: () => void;
 }
 
 export const ChatHeader = ({
@@ -17,7 +15,6 @@ export const ChatHeader = ({
   chat,
   projectId,
   onBack,
-  onOpenDependencies,
 }: ChatHeaderProps) => {
   const breadcrumbItems = [
     { title: "Project Management", path: "/projects" },
@@ -48,15 +45,6 @@ export const ChatHeader = ({
           </Button>
           <h2 style={{ margin: 0 }}>{chat.title}</h2>
         </div>
-        {onOpenDependencies && (
-          <Button
-            type="default"
-            icon={<FileTextOutlined />}
-            onClick={onOpenDependencies}
-          >
-            Dependencies
-          </Button>
-        )}
       </div>
     </div>
   );
