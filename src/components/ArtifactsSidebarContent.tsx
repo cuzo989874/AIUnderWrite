@@ -5,9 +5,10 @@ import { ArtifactCard } from "./ArtifactCard";
 
 interface ArtifactsSidebarContentProps {
   artifacts: Artifact[];
-  onClose: () => void;
+  onClose?: () => void;
   onLink?: (artifact: Artifact) => void;
   onDelete?: (artifactId: string) => void;
+  showCloseButton?: boolean;
 }
 
 export const ArtifactsSidebarContent = ({
@@ -15,6 +16,7 @@ export const ArtifactsSidebarContent = ({
   onClose,
   onLink,
   onDelete,
+  showCloseButton = true,
 }: ArtifactsSidebarContentProps) => {
 
   return (
@@ -40,19 +42,21 @@ export const ArtifactsSidebarContent = ({
         <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>
           Artifacts ({artifacts.length})
         </h3>
-        <Button
-          type="text"
-          icon={<CloseOutlined />}
-          onClick={onClose}
-          style={{
-            width: "32px",
-            height: "32px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          title="Close"
-        />
+        {showCloseButton && onClose && (
+          <Button
+            type="text"
+            icon={<CloseOutlined />}
+            onClick={onClose}
+            style={{
+              width: "32px",
+              height: "32px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+            title="Close"
+          />
+        )}
       </div>
 
       {/* Content */}

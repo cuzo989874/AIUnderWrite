@@ -1,30 +1,40 @@
-import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { Button } from "@lobehub/ui";
-import { Upload, message, Dropdown, Card } from "antd";
+import { useState, useEffect, useMemo } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { message, Spin, Button } from "antd";
+import type { Project, Chat, ChatMessage, Dependency, Artifact } from "../types/project";
+import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
+import { ProjectHeader } from "../components/ProjectHeader";
 import {
-  UploadOutlined,
-  FileTextOutlined,
-  PlusOutlined,
-  MessageOutlined,
-} from "@ant-design/icons";
-import { ArrowLeftIcon } from "lucide-react";
-import type { UploadFile, UploadProps, MenuProps } from "antd";
-import type { Dependency, Project, Chat } from "../types/project";
-import { generateAISummary } from "../utils/aiUtils";
-import { DependencyCard } from "../components/DependencyCard";
-import { AddDependencyModal } from "../components/AddDependencyModal";
+  DependencySidebar,
+  DependencySidebarWrapper,
+  dependencySidebarConfig,
+} from "../components/DependencySidebar";
+import {
+  ArtifactsSidebarContent,
+} from "../components/ArtifactsSidebarContent";
+import {
+  ChatSidebar,
+  ChatSidebarWrapper,
+  chatSidebarConfig,
+} from "../components/ChatSidebar";
+import {
+  mockCreditReport,
+} from "../components/ArtifactsSidebar";
+import { DependencyDetailModal } from "../components/DependencyDetailModal";
+import { Sidebar } from "../components/Sidebar";
+import type { SidebarId } from "../components/Sidebar";
 
 function ProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
   const [project, setProject] = useState<Project | null>(null);
-  const [dependencies, setDependencies] = useState<Dependency[]>([]);
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [isTextModalOpen, setIsTextModalOpen] = useState(false);
-  const [uploadFileList, setUploadFileList] = useState<UploadFile[]>([]);
-  const uploadRef = useRef<any>(null);
+  const [chat, setChat] = useState<Chat | null>(null);
+  const [inputValue, setInputValue] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies", "chat"]));
+  const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
+  const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
+  const [artifacts, setArtifacts] = useState<Artifact[]>([]);
 
   useEffect(() => {
     if (!projectId) {
@@ -36,387 +46,492 @@ function ProjectPage() {
     const projects = JSON.parse(localStorage.getItem("projects") || "[]");
     const foundProject = projects.find((p: Project) => p.id === projectId);
 
-    if (foundProject) {
-      setProject(foundProject);
-      setDependencies(foundProject.dependencies || []);
-      setChats(foundProject.chats || []);
+      if (foundProject) {
+        setProject(foundProject);
+        
+        // 載入 artifacts，如果沒有則使用 mock 數據作為第一個項目
+        if (foundProject.artifacts && foundProject.artifacts.length > 0) {
+          // 檢查是否已經包含 mock 報告，如果沒有則添加到開頭
+          const hasMockReport = foundProject.artifacts.some(
+            (a: Artifact) => a.id === mockCreditReport.id
+          );
+          if (hasMockReport) {
+            setArtifacts(foundProject.artifacts);
+          } else {
+            setArtifacts([mockCreditReport, ...foundProject.artifacts]);
+          }
+        } else {
+          // 如果沒有 artifacts，使用 mock 數據
+          setArtifacts([mockCreditReport]);
+        }
+        
+        // 如果項目已有 chat，載入它；否則創建新 chat
+        if (foundProject.chat) {
+          setChat(foundProject.chat);
+        } else {
+        // 創建新對話並立即保存
+        const newChat: Chat = {
+          id: `chat-${Date.now()}`,
+          title: "新對話",
+          messages: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        
+        // 保存到 localStorage
+        const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
+        if (projectIndex !== -1) {
+          projects[projectIndex].chat = newChat;
+          localStorage.setItem("projects", JSON.stringify(projects));
+          setProject(projects[projectIndex]);
+        }
+        
+        setChat(newChat);
+      }
     } else {
-      // 如果專案不存在，建立新專案
-      const newProject: Project = {
-        id: projectId,
-        name: `Project ${projectId}`,
-        description: "",
-        createdAt: new Date().toISOString(),
-        dependencies: [],
-      };
-      setProject(newProject);
-      // 儲存到 localStorage
-      projects.push(newProject);
-      localStorage.setItem("projects", JSON.stringify(projects));
+      message.error("專案不存在");
+      navigate("/");
     }
-  }, [projectId, navigate, location.pathname]);
+  }, [projectId, navigate]);
 
-  const saveProject = (updatedDependencies: Dependency[]) => {
+
+  const saveChat = (updatedChat: Chat) => {
     if (!project) return;
 
     const projects = JSON.parse(localStorage.getItem("projects") || "[]");
     const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
     if (projectIndex !== -1) {
-      projects[projectIndex].dependencies = updatedDependencies;
+      projects[projectIndex].chat = updatedChat;
       localStorage.setItem("projects", JSON.stringify(projects));
       setProject(projects[projectIndex]);
+      setChat(updatedChat);
     }
   };
 
-  const handleAddText = () => {
-    setIsTextModalOpen(true);
+  const generateChatTitle = async (messages: ChatMessage[]) => {
+    // 使用前幾條消息生成標題
+    const conversationText = messages
+      .slice(0, 3)
+      .map((m) => `${m.role === "user" ? "用戶" : "AI"}: ${m.content}`)
+      .join("\n");
+    
+    try {
+      const summary = await generateAISummary(conversationText);
+      // 從摘要中提取簡短標題（前50個字符）
+      const title = summary.substring(0, 50).replace(/\n/g, " ").trim();
+      return title || "新對話";
+    } catch (error) {
+      console.error("生成標題失敗:", error);
+      return "新對話";
+    }
   };
 
-  const handleTextModalOk = (markdown: string) => {
-    const newDependency: Dependency = {
-      id: `dep-${Date.now()}`,
-      type: "text",
-      name: `Text Dependency ${dependencies.length + 1}`,
-      content: markdown,
+
+  const handleInsertMention = (dependency: Dependency) => {
+    // 獲取當前光標位置（如果可能）
+    const textArea = document.activeElement as HTMLTextAreaElement;
+    const cursorPos = textArea?.selectionStart || inputValue.length;
+    
+    // 從光標位置向前查找最近的 @
+    let lastAtIndex = -1;
+    for (let i = cursorPos - 1; i >= 0; i--) {
+      if (inputValue[i] === '@') {
+        lastAtIndex = i;
+        break;
+      }
+      // 如果遇到空格或換行，停止查找
+      if (inputValue[i] === ' ' || inputValue[i] === '\n') {
+        break;
+      }
+    }
+    
+    if (lastAtIndex !== -1) {
+      // 找到 @ 後面的文本（直到光標位置），並移除它
+      const beforeMention = inputValue.substring(0, lastAtIndex);
+      const afterMention = inputValue.substring(cursorPos);
+      const mentionText = `@${dependency.name} `;
+      const newValue = beforeMention + mentionText + afterMention;
+      setInputValue(newValue);
+      
+      // 設置光標位置到插入文本之後
+      setTimeout(() => {
+        if (textArea) {
+          const newCursorPos = lastAtIndex + mentionText.length;
+          textArea.setSelectionRange(newCursorPos, newCursorPos);
+          textArea.focus();
+        }
+      }, 0);
+    } else {
+      // 如果沒有找到 @，直接在末尾添加
+      const mentionText = `@${dependency.name} `;
+      setInputValue(inputValue + mentionText);
+    }
+  };
+
+  const handleLinkDependency = (dependency: Dependency) => {
+    const mentionText = `@${dependency.name}`;
+    if (inputValue.trim()) {
+      setInputValue(inputValue + " " + mentionText);
+    } else {
+      setInputValue(mentionText);
+    }
+  };
+
+  const handleInsertArtifactMention = (artifact: Artifact) => {
+    // 獲取當前光標位置（如果可能）
+    const textArea = document.activeElement as HTMLTextAreaElement;
+    const cursorPos = textArea?.selectionStart || inputValue.length;
+    
+    // 從光標位置向前查找最近的 @
+    let lastAtIndex = -1;
+    for (let i = cursorPos - 1; i >= 0; i--) {
+      if (inputValue[i] === '@') {
+        lastAtIndex = i;
+        break;
+      }
+      // 如果遇到空格或換行，停止查找
+      if (inputValue[i] === ' ' || inputValue[i] === '\n') {
+        break;
+      }
+    }
+    
+    if (lastAtIndex !== -1) {
+      // 找到 @ 後面的文本（直到光標位置），並移除它
+      const beforeMention = inputValue.substring(0, lastAtIndex);
+      const afterMention = inputValue.substring(cursorPos);
+      const mentionText = `@${artifact.name} `;
+      const newValue = beforeMention + mentionText + afterMention;
+      setInputValue(newValue);
+      
+      // 設置光標位置到插入文本之後
+      setTimeout(() => {
+        if (textArea) {
+          const newCursorPos = lastAtIndex + mentionText.length;
+          textArea.setSelectionRange(newCursorPos, newCursorPos);
+          textArea.focus();
+        }
+      }, 0);
+    } else {
+      // 如果沒有找到 @，直接在末尾添加
+      const mentionText = `@${artifact.name} `;
+      setInputValue(inputValue + mentionText);
+    }
+  };
+
+  const handleLinkArtifact = (artifact: Artifact) => {
+    const mentionText = `@${artifact.name}`;
+    if (inputValue.trim()) {
+      setInputValue(inputValue + " " + mentionText);
+    } else {
+      setInputValue(mentionText);
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!inputValue.trim() || !chat || isLoading) return;
+
+    const userInput = inputValue.trim();
+    const userMessage: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      role: "user",
+      content: userInput,
       createdAt: new Date().toISOString(),
-      isGeneratingSummary: true,
     };
 
-    const updatedDependencies = [...dependencies, newDependency];
-    setDependencies(updatedDependencies);
-    saveProject(updatedDependencies);
-    setIsTextModalOpen(false);
-    message.success("純文字 Dependency 已建立，正在生成摘要...");
+    const updatedMessages = [...chat.messages, userMessage];
+    const updatedChat: Chat = {
+      ...chat,
+      messages: updatedMessages,
+      updatedAt: new Date().toISOString(),
+    };
 
-    // 自動調用 AI 總結
-    generateAISummary(markdown)
-      .then((summary) => {
-        setDependencies((prevDeps) => {
-          const updated = prevDeps.map((dep) =>
-            dep.id === newDependency.id
-              ? { ...dep, summary, isGeneratingSummary: false }
-              : dep
-          );
-          saveProject(updated);
-          return updated;
+    setChat(updatedChat);
+    setInputValue("");
+    setIsLoading(true);
+
+    // 模擬 AI 回應（未來會調用實際的 AI API）
+    setTimeout(() => {
+      const aiResponse = generateMockAIResponse(userInput);
+      const aiMessage: ChatMessage = {
+        id: `msg-${Date.now() + 1}`,
+        role: "assistant",
+        content: aiResponse,
+        createdAt: new Date().toISOString(),
+      };
+
+      const finalMessages = [...updatedMessages, aiMessage];
+      const finalChat: Chat = {
+        ...updatedChat,
+        messages: finalMessages,
+        updatedAt: new Date().toISOString(),
+      };
+
+      // 如果消息數量達到2條（用戶+AI各一條），生成標題
+      if (finalMessages.length === 2) {
+        generateChatTitle(finalMessages).then((title) => {
+          finalChat.title = title;
+          saveChat(finalChat);
         });
-        message.success("摘要已生成");
-      })
-      .catch((error) => {
-        console.error("生成摘要失敗:", error);
-        setDependencies((prevDeps) => {
-          const updated = prevDeps.map((dep) =>
-            dep.id === newDependency.id
-              ? { ...dep, isGeneratingSummary: false }
-              : dep
-          );
-          saveProject(updated);
-          return updated;
-        });
-        message.error("生成摘要失敗");
-      });
-  };
-
-  const handleTextModalCancel = () => {
-    setIsTextModalOpen(false);
-  };
-
-  const handleFileUpload: UploadProps["onChange"] = (info) => {
-    const { fileList } = info;
-    setUploadFileList(fileList);
-
-    // 當檔案上傳成功時，新增到 dependencies
-    setDependencies((prevDependencies) => {
-      const newDependencies = [...prevDependencies];
-      let hasNewFile = false;
-      const newDependencyIds: string[] = [];
-
-      fileList.forEach((file) => {
-        if (
-          file.status === "done" &&
-          !newDependencies.find((d) => d.id === file.uid)
-        ) {
-          const newDependency: Dependency = {
-            id: file.uid,
-            type: "file",
-            name: file.name || "Unknown File",
-            file: file,
-            createdAt: new Date().toISOString(),
-            isGeneratingSummary: true,
-          };
-          newDependencies.push(newDependency);
-          newDependencyIds.push(file.uid);
-          hasNewFile = true;
-          message.success(`${file.name} 已新增為 Dependency，正在生成摘要...`);
-        }
-      });
-
-      if (hasNewFile) {
-        saveProject(newDependencies);
-        
-        // 為每個新檔案自動調用 AI 總結
-        // 注意：實際情況下需要先讀取檔案內容
-        newDependencyIds.forEach((depId) => {
-          const fileContent = `檔案：${fileList.find((f) => f.uid === depId)?.name || "Unknown"}`;
-          generateAISummary(fileContent)
-            .then((summary) => {
-              setDependencies((prevDeps) => {
-                const updated = prevDeps.map((dep) =>
-                  dep.id === depId
-                    ? { ...dep, summary, isGeneratingSummary: false }
-                    : dep
-                );
-                saveProject(updated);
-                return updated;
-              });
-            })
-            .catch((error) => {
-              console.error("生成摘要失敗:", error);
-              setDependencies((prevDeps) => {
-                const updated = prevDeps.map((dep) =>
-                  dep.id === depId
-                    ? { ...dep, isGeneratingSummary: false }
-                    : dep
-                );
-                saveProject(updated);
-                return updated;
-              });
-            });
-        });
+      } else {
+        saveChat(finalChat);
       }
 
-      return newDependencies;
+      setIsLoading(false);
+    }, 1500);
+  };
+
+  // 计算左侧 sidebar 总宽度
+  const sidebarOffset = useMemo(() => {
+    let offset = 48; // Icon bar width
+    if (openSidebars.has("dependencies")) {
+      offset += dependencySidebarConfig.width;
+    }
+    // 未来可以添加其他 sidebar 的宽度计算
+    return offset;
+  }, [openSidebars]);
+
+  // 计算右侧 sidebar 总宽度
+  const rightSidebarOffset = useMemo(() => {
+    let offset = 0;
+    if (openSidebars.has("chat")) {
+      offset += chatSidebarConfig.width;
+    }
+    // 未来可以添加其他右侧 sidebar 的宽度计算
+    return offset;
+  }, [openSidebars]);
+
+  // 保存 artifacts 到 project
+  const saveArtifacts = (updatedArtifacts: Artifact[]) => {
+    if (!project) return;
+
+    // 確保 mockCreditReport 始終在列表的第一個位置
+    const hasMockReport = updatedArtifacts.some(
+      (a: Artifact) => a.id === mockCreditReport.id
+    );
+    const artifactsToSave = hasMockReport
+      ? updatedArtifacts
+      : [mockCreditReport, ...updatedArtifacts];
+    
+    // 確保 mockCreditReport 在第一位（如果存在）
+    const sortedArtifacts = artifactsToSave.sort((a: Artifact, b: Artifact) => {
+      if (a.id === mockCreditReport.id) return -1;
+      if (b.id === mockCreditReport.id) return 1;
+      return 0;
     });
 
-    if (info.file.status === "error") {
-      message.error(`${info.file.name} 檔案上傳失敗`);
+    const projects = JSON.parse(localStorage.getItem("projects") || "[]");
+    const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
+    if (projectIndex !== -1) {
+      projects[projectIndex].artifacts = sortedArtifacts;
+      localStorage.setItem("projects", JSON.stringify(projects));
+      setProject(projects[projectIndex]);
+      setArtifacts(sortedArtifacts);
     }
   };
 
-  // 自訂上傳處理（目前只是模擬，實際應該呼叫後端 API）
-  const customRequest: UploadProps["customRequest"] = async (options) => {
-    const { onSuccess, onError, file } = options;
-
-    try {
-      // 這裡應該呼叫實際的上傳 API
-      // 目前只是模擬成功
-      setTimeout(() => {
-        onSuccess?.({
-          url: URL.createObjectURL(file as File),
-          name: (file as File).name,
-        });
-      }, 1000);
-    } catch (error) {
-      onError?.(error as Error);
+  // 删除 artifact
+  const handleDeleteArtifact = (artifactId: string) => {
+    // 不允许删除 mockCreditReport
+    if (artifactId === mockCreditReport.id) {
+      message.warning("無法刪除預設的授信報告");
+      return;
     }
+
+    const updatedArtifacts = artifacts.filter((a) => a.id !== artifactId);
+    saveArtifacts(updatedArtifacts);
+    message.success("已刪除 Artifact");
   };
 
-  const handleDeleteDependency = (dependencyId: string) => {
-    const updatedDependencies = dependencies.filter(
-      (d) => d.id !== dependencyId
-    );
-    setDependencies(updatedDependencies);
-    saveProject(updatedDependencies);
-    message.success("Dependency 已刪除");
-  };
+  // 当 artifacts 变化时自动保存（仅在 project 加载后）
+  useEffect(() => {
+    if (project && projectId) {
+      // 只在 artifacts 与 project.artifacts 不同时保存，避免循环
+      const currentArtifacts = project.artifacts || [];
+      if (JSON.stringify(artifacts) !== JSON.stringify(currentArtifacts)) {
+        saveArtifacts(artifacts);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artifacts, project?.id]); // 只在 artifacts 或 project.id 变化时保存
 
-  const handleNewChat = () => {
-    navigate(`/projects/${projectId}/chat`);
-  };
-
-  const handleChatClick = (chatId: string) => {
-    navigate(`/projects/${projectId}/chat/${chatId}`);
-  };
-
-
-  const menuItems: MenuProps["items"] = [
-    {
-      key: "text",
-      label: "純文字",
-      icon: <FileTextOutlined />,
-      onClick: handleAddText,
-    },
-    {
-      key: "file",
-      label: "上傳檔案",
-      icon: <UploadOutlined />,
-      onClick: () => {
-        // 觸發檔案上傳
-        uploadRef.current?.click();
+  // Sidebar items 配置（左侧 sidebar）
+  const sidebarItems = useMemo(() => {
+    if (!project) return [];
+    
+    return [
+      {
+        ...dependencySidebarConfig,
+        content: ({ offset, width, zIndex }: { offset: number; width: number; zIndex: number }) => (
+          <DependencySidebarWrapper offset={offset} width={width} zIndex={zIndex}>
+            <DependencySidebar
+              project={project}
+              projectId={projectId!}
+              onUpdate={(updatedProject) => {
+                setProject(updatedProject);
+              }}
+              onLink={handleLinkDependency}
+              onToggle={(id) => {
+                setOpenSidebars((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(id)) {
+                    next.delete(id);
+                  } else {
+                    next.add(id);
+                  }
+                  return next;
+                });
+              }}
+            />
+          </DependencySidebarWrapper>
+        ),
       },
-    },
-  ];
+      // 未来可以添加更多 sidebar items
+    ];
+  }, [project, projectId]);
 
-  if (!project) {
-    return <div>載入中...</div>;
+  // Right Sidebar items 配置（右侧 sidebar）
+  const rightSidebarItems = useMemo(() => {
+    if (!project || !chat) return [];
+    
+    return [
+      {
+        ...dependencySidebarConfig,
+        content: () => null, // 内容在 ProjectPage 中单独渲染
+      },
+      {
+        ...chatSidebarConfig,
+        content: () => null, // 内容在 ProjectPage 中单独渲染
+      },
+    ];
+  }, [project, chat]);
+
+  if (!project || !chat) {
+    return (
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
+        <Spin size="large" />
+      </div>
+    );
   }
 
   return (
     <div
       style={{
-        padding: "16px", 
+        display: "flex",
+        flexDirection: "column",
         height: "calc(100dvh - 64px)",
-        overflow: "auto",
+        overflow: "hidden",
       }}
     >
+      <ProjectHeader
+        project={project}
+        chat={chat}
+        projectId={projectId!}
+        onBack={() => navigate("/projects")}
+      />
+
       <div
         style={{
-          marginBottom: "24px",
+          position: "relative",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
+          flex: 1,
+          overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <Button
-            icon={<ArrowLeftIcon size={16} />}
-            onClick={() => navigate("/projects")}
-          >
-            返回
-          </Button>
-          <h2 style={{ margin: 0 }}>{project.name}</h2>
-        </div>
-        <Button
-          type="primary"
-          icon={<MessageOutlined />}
-          onClick={handleNewChat}
-        >
-          與AI對話
-        </Button>
-      </div>
-
-      {/* 隱藏的檔案上傳元件 */}
-      <div style={{ display: "none" }}>
-        <Upload
-          customRequest={customRequest}
-          onChange={handleFileUpload}
-          fileList={uploadFileList}
-          multiple
-          showUploadList={false}
-        >
-          <button ref={uploadRef} style={{ display: "none" }}>
-            上傳
-          </button>
-        </Upload>
-      </div>
-
-      {/* 對話列表 */}
-      {chats.length > 0 && (
-        <div style={{ marginBottom: "32px" }}>
-          <h3 style={{ margin: 0, marginBottom: "16px" }}>
-            對話記錄 ({chats.length})
-          </h3>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
-              gap: "16px",
+        {/* Sidebar - 包含左侧和右侧的 sidebar icons */}
+        {project && sidebarItems.length > 0 && (
+          <Sidebar
+            items={sidebarItems}
+            rightSidebarItems={rightSidebarItems}
+            openSidebars={openSidebars}
+            onToggle={(id) => {
+              setOpenSidebars((prev) => {
+                const next = new Set(prev);
+                if (next.has(id)) {
+                  next.delete(id);
+                } else {
+                  next.add(id);
+                }
+                return next;
+              });
             }}
-          >
-            {chats
-              .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-              .map((chat) => (
-                <Card
-                  key={chat.id}
-                  hoverable
-                  onClick={() => handleChatClick(chat.id)}
-                  style={{ cursor: "pointer" }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      marginBottom: "8px",
-                    }}
-                  >
-                    <MessageOutlined style={{ color: "#1890ff" }} />
-                    <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>
-                      {chat.title}
-                    </h4>
-                  </div>
-                  <p
-                    style={{
-                      margin: 0,
-                      color: "#999",
-                      fontSize: "12px",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {chat.messages.length > 0
-                      ? chat.messages[chat.messages.length - 1].content.substring(0, 50)
-                      : "空對話"}
-                  </p>
-                  <p
-                    style={{
-                      margin: "8px 0 0 0",
-                      color: "#ccc",
-                      fontSize: "11px",
-                    }}
-                  >
-                    {new Date(chat.updatedAt).toLocaleString("zh-TW")}
-                  </p>
-                </Card>
-              ))}
-          </div>
-        </div>
-      )}
+          />
+        )}
 
-      {/* Dependency 列表 */}
-      <div>
+        {/* Right Sidebar Contents - chat 从右侧弹出 */}
+        {project && chat && openSidebars.has("chat") && (
+          <ChatSidebarWrapper
+            offset={48}
+            width={chatSidebarConfig.width}
+            zIndex={99}
+          >
+            <ChatSidebar
+              project={project}
+              chat={chat}
+              inputValue={inputValue}
+              isLoading={isLoading}
+              dependencies={project.dependencies || []}
+              artifacts={artifacts}
+              onInputChange={setInputValue}
+              onSend={handleSendMessage}
+              onInsertMention={handleInsertMention}
+              onInsertArtifactMention={handleInsertArtifactMention}
+              onMentionClick={(dependency) => {
+                setSelectedDependency(dependency);
+                setIsDependencyDetailOpen(true);
+              }}
+              onArtifactMentionClick={(artifact) => {
+                // 可以在这里添加 artifact 点击处理，比如打开详情或跳转
+                console.log("Artifact mentioned:", artifact);
+              }}
+              onToggle={(id) => {
+                setOpenSidebars((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(id)) {
+                    next.delete(id);
+                  } else {
+                    next.add(id);
+                  }
+                  return next;
+                });
+              }}
+            />
+          </ChatSidebarWrapper>
+        )}
+
+        {/* Main Content - Artifacts */}
         <div
           style={{
+            flex: 1,
             display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: "16px",
+            flexDirection: "column",
+            marginLeft: `${sidebarOffset}px`,
+            marginRight: `${rightSidebarOffset}px`,
+            transition: "margin-left 0.3s ease, margin-right 0.3s ease",
+            overflow: "hidden",
           }}
         >
-          <h3 style={{ margin: 0 }}>
-            Dependencies ({dependencies.length})
-          </h3>
-          <Dropdown
-            menu={{ items: menuItems }}
-            trigger={["click"]}
-            placement="bottom"
-          >
-            <Button type="primary">
-              <PlusOutlined size={18} />
-              Add Dependency
-            </Button>
-          </Dropdown>
+          <ArtifactsSidebarContent
+            artifacts={artifacts}
+            showCloseButton={false}
+            onLink={handleLinkArtifact}
+            onDelete={handleDeleteArtifact}
+          />
         </div>
-        {dependencies.length === 0 ? (
-          <p style={{ color: "#999", textAlign: "center", padding: "40px 0" }}>
-            還沒有 Dependency，點擊右側的 Add Dependency 按鈕新增
-          </p>
-        ) : (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-          >
-            {[...dependencies]
-              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-              .map((dependency) => (
-                <DependencyCard
-                  key={dependency.id}
-                  dependency={dependency}
-                  onDelete={handleDeleteDependency}
-                />
-              ))}
-          </div>
-        )}
       </div>
 
-      {/* 純文字 Modal */}
-      <AddDependencyModal
-        open={isTextModalOpen}
-        onOk={handleTextModalOk}
-        onCancel={handleTextModalCancel}
+      {/* Dependency Detail Modal */}
+      <DependencyDetailModal
+        open={isDependencyDetailOpen}
+        dependency={selectedDependency}
+        projectId={projectId!}
+        onClose={() => {
+          setIsDependencyDetailOpen(false);
+          setSelectedDependency(null);
+        }}
       />
     </div>
   );
 }
 
 export default ProjectPage;
+
