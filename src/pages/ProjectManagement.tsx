@@ -105,7 +105,7 @@ function ProjectManagement() {
 
   return (
     <div style={{ padding: "8px 24px" }}>
-      <h2 style={{ marginBottom: 16 }}>Project Management</h2>
+      <h1 style={{ marginBottom: 16 }}>AI Underwrite</h1>
       <p style={{ color: "#666", marginBottom: 16 }}>
         管理您的專案，建立新專案並上傳檔案進行分析
       </p>

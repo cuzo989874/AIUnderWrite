@@ -17,7 +17,7 @@ export const ProjectHeader = ({
   onBack,
 }: ProjectHeaderProps) => {
   const breadcrumbItems = [
-    { title: "Project Management", path: "/projects" },
+    { title: "AI Underwrite", path: "/projects" },
     { title: project.name, path: `/projects/${projectId}` },
     { title: chat.title },
   ];
