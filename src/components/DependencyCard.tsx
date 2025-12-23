@@ -1,5 +1,9 @@
 import { Button } from "@lobehub/ui";
-import { FileTextOutlined, TranslationOutlined, LinkOutlined } from "@ant-design/icons";
+import {
+  FileTextOutlined,
+  TranslationOutlined,
+  LinkOutlined,
+} from "@ant-design/icons";
 import { TrashIcon } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Dependency } from "../types/project";
@@ -22,9 +26,9 @@ export const DependencyCard = ({
 
   const handleTranslateClick = () => {
     // 如果当前在 chat 页面，不使用 replace，以便返回时可以回到 chat 页面
-    const isFromChat = location.pathname.includes('/chat');
-    navigate(`/projects/${projectId}/dependencies/${dependency.id}/translate`, { 
-      replace: !isFromChat 
+    const isFromChat = location.pathname.includes("/chat");
+    navigate(`/projects/${projectId}/dependencies/${dependency.id}/translate`, {
+      replace: !isFromChat,
     });
   };
 
@@ -48,6 +52,8 @@ export const DependencyCard = ({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-start",
+          flexDirection: "column",
+          gap: "8px",
           marginBottom: "8px",
         }}
       >
@@ -68,8 +74,8 @@ export const DependencyCard = ({
                 <FileTextOutlined style={{ color: "#52c41a" }} />
               )}
             </div>
-            <h4 
-              style={{ 
+            <h4
+              style={{
                 margin: 0,
                 flex: 1,
                 minWidth: 0,
@@ -98,7 +104,16 @@ export const DependencyCard = ({
             Created: {new Date(dependency.createdAt).toLocaleString()}
           </p>
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexShrink: 0 }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            alignItems: "center",
+            flexShrink: 0,
+            marginTop: 8,
+            alignSelf: "flex-end",
+          }}
+        >
           {onLink && (
             <Button
               type="text"
@@ -132,4 +147,3 @@ export const DependencyCard = ({
     </div>
   );
 };
-
