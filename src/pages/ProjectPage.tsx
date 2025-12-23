@@ -19,9 +19,11 @@ import {
 } from "../components/ChatSidebar";
 import {
   mockCreditReport,
+  mockArtifacts,
   artifactsSidebarConfig,
 } from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
+import { ArtifactEditModal } from "../components/ArtifactEditModal";
 import { Sidebar } from "../components/Sidebar";
 import type { SidebarId } from "../components/Sidebar";
 import { Workspace } from "../components/Workspace";
@@ -36,6 +38,8 @@ function ProjectPage() {
   const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies", "chat", "artifacts"]));
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
+  const [selectedArtifact, setSelectedArtifact] = useState<Artifact | null>(null);
+  const [isArtifactEditOpen, setIsArtifactEditOpen] = useState(false);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
   const [workspaceItems, setWorkspaceItems] = useState<
     Array<{ type: "dependency"; data: Dependency } | { type: "artifact"; data: Artifact }>
@@ -54,20 +58,24 @@ function ProjectPage() {
       if (foundProject) {
         setProject(foundProject);
         
-        // 載入 artifacts，如果沒有則使用 mock 數據作為第一個項目
+        // 載入 artifacts，如果沒有則使用 mock 數據
         if (foundProject.artifacts && foundProject.artifacts.length > 0) {
-          // 檢查是否已經包含 mock 報告，如果沒有則添加到開頭
-          const hasMockReport = foundProject.artifacts.some(
-            (a: Artifact) => a.id === mockCreditReport.id
+          // 檢查哪些 mock artifacts 已經存在
+          const existingMockIds = new Set(
+            foundProject.artifacts.map((a: Artifact) => a.id)
           );
-          if (hasMockReport) {
-            setArtifacts(foundProject.artifacts);
+          const missingMocks = mockArtifacts.filter(
+            (mock) => !existingMockIds.has(mock.id)
+          );
+          // 將缺少的 mock artifacts 添加到開頭
+          if (missingMocks.length > 0) {
+            setArtifacts([...missingMocks, ...foundProject.artifacts]);
           } else {
-            setArtifacts([mockCreditReport, ...foundProject.artifacts]);
+            setArtifacts(foundProject.artifacts);
           }
         } else {
-          // 如果沒有 artifacts，使用 mock 數據
-          setArtifacts([mockCreditReport]);
+          // 如果沒有 artifacts，使用所有 mock 數據
+          setArtifacts([...mockArtifacts]);
         }
         
         // 如果項目已有 chat，載入它；否則創建新 chat
@@ -353,19 +361,29 @@ function ProjectPage() {
   const saveArtifacts = (updatedArtifacts: Artifact[]) => {
     if (!project) return;
 
-    // 確保 mockCreditReport 始終在列表的第一個位置
-    const hasMockReport = updatedArtifacts.some(
-      (a: Artifact) => a.id === mockCreditReport.id
+    // 確保所有 mock artifacts 都存在
+    const existingIds = new Set(updatedArtifacts.map((a: Artifact) => a.id));
+    const missingMocks = mockArtifacts.filter(
+      (mock) => !existingIds.has(mock.id)
     );
-    const artifactsToSave = hasMockReport
-      ? updatedArtifacts
-      : [mockCreditReport, ...updatedArtifacts];
+    const artifactsToSave = [...missingMocks, ...updatedArtifacts];
     
-    // 確保 mockCreditReport 在第一位（如果存在）
+    // 確保 mock artifacts 在列表前面（按 mockArtifacts 的順序）
+    const mockIds = new Set(mockArtifacts.map((m) => m.id));
     const sortedArtifacts = artifactsToSave.sort((a: Artifact, b: Artifact) => {
-      if (a.id === mockCreditReport.id) return -1;
-      if (b.id === mockCreditReport.id) return 1;
-      return 0;
+      const aIsMock = mockIds.has(a.id);
+      const bIsMock = mockIds.has(b.id);
+      
+      if (aIsMock && !bIsMock) return -1;
+      if (!aIsMock && bIsMock) return 1;
+      if (aIsMock && bIsMock) {
+        // 如果都是 mock，保持 mockArtifacts 的順序
+        const aIndex = mockArtifacts.findIndex((m) => m.id === a.id);
+        const bIndex = mockArtifacts.findIndex((m) => m.id === b.id);
+        return aIndex - bIndex;
+      }
+      // 都不是 mock，按更新時間排序
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
 
     const projects = JSON.parse(localStorage.getItem("projects") || "[]");
@@ -389,6 +407,20 @@ function ProjectPage() {
     const updatedArtifacts = artifacts.filter((a) => a.id !== artifactId);
     saveArtifacts(updatedArtifacts);
     message.success("已刪除 Artifact");
+  };
+
+  // 编辑 artifact
+  const handleEditArtifact = (artifact: Artifact) => {
+    setSelectedArtifact(artifact);
+    setIsArtifactEditOpen(true);
+  };
+
+  // 保存编辑后的 artifact
+  const handleSaveArtifact = (updatedArtifact: Artifact) => {
+    const updatedArtifacts = artifacts.map((a) =>
+      a.id === updatedArtifact.id ? updatedArtifact : a
+    );
+    saveArtifacts(updatedArtifacts);
   };
 
   // 当 artifacts 变化时自动保存（仅在 project 加载后）
@@ -597,6 +629,7 @@ function ProjectPage() {
                 onLink={handleLinkArtifact}
                 onDelete={handleDeleteArtifact}
                 onClick={handleOpenArtifactInWorkspace}
+                onEdit={handleEditArtifact}
               />
             </div>
           )}
@@ -612,6 +645,17 @@ function ProjectPage() {
           setIsDependencyDetailOpen(false);
           setSelectedDependency(null);
         }}
+      />
+
+      {/* Artifact Edit Modal */}
+      <ArtifactEditModal
+        open={isArtifactEditOpen}
+        artifact={selectedArtifact}
+        onClose={() => {
+          setIsArtifactEditOpen(false);
+          setSelectedArtifact(null);
+        }}
+        onSave={handleSaveArtifact}
       />
     </div>
   );
