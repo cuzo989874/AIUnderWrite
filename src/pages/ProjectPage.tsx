@@ -19,6 +19,7 @@ import {
 } from "../components/ChatSidebar";
 import {
   mockCreditReport,
+  artifactsSidebarConfig,
 } from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
 import { Sidebar } from "../components/Sidebar";
@@ -32,7 +33,7 @@ function ProjectPage() {
   const [chat, setChat] = useState<Chat | null>(null);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies", "chat"]));
+  const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies", "chat", "artifacts"]));
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
@@ -448,6 +449,10 @@ function ProjectPage() {
         content: () => null, // 内容在 ProjectPage 中单独渲染
       },
       {
+        ...artifactsSidebarConfig,
+        content: () => null, // 内容在 ProjectPage 中单独渲染
+      },
+      {
         ...chatSidebarConfig,
         content: () => null, // 内容在 ProjectPage 中单独渲染
       },
@@ -563,9 +568,9 @@ function ProjectPage() {
           {workspaceItems.length > 0 && (
             <div
               style={{
-                height: "50%",
+                height: openSidebars.has("artifacts") ? "50%" : "100%",
                 minHeight: "300px",
-                borderBottom: "1px solid #e0e0e0",
+                borderBottom: openSidebars.has("artifacts") ? "1px solid #e0e0e0" : "none",
                 overflow: "hidden",
               }}
             >
@@ -577,22 +582,24 @@ function ProjectPage() {
           )}
 
           {/* Artifacts - 下方 */}
-          <div
-            style={{
-              flex: workspaceItems.length > 0 ? 1 : 1,
-              display: "flex",
-              flexDirection: "column",
-              overflow: "hidden",
-            }}
-          >
-            <ArtifactsSidebarContent
-              artifacts={artifacts}
-              showCloseButton={false}
-              onLink={handleLinkArtifact}
-              onDelete={handleDeleteArtifact}
-              onClick={handleOpenArtifactInWorkspace}
-            />
-          </div>
+          {openSidebars.has("artifacts") && (
+            <div
+              style={{
+                flex: workspaceItems.length > 0 ? 1 : 1,
+                display: "flex",
+                flexDirection: "column",
+                overflow: "hidden",
+              }}
+            >
+              <ArtifactsSidebarContent
+                artifacts={artifacts}
+                showCloseButton={false}
+                onLink={handleLinkArtifact}
+                onDelete={handleDeleteArtifact}
+                onClick={handleOpenArtifactInWorkspace}
+              />
+            </div>
+          )}
         </div>
       </div>
 
