@@ -1,5 +1,6 @@
-import { Button } from "antd";
-import { CloseOutlined } from "@ant-design/icons";
+import { useState, useMemo } from "react";
+import { Button, Input, Select, Space } from "antd";
+import { CloseOutlined, SearchOutlined } from "@ant-design/icons";
 import type { Artifact } from "../types/project";
 import { ArtifactCard } from "./ArtifactCard";
 
@@ -9,6 +10,7 @@ interface ArtifactsSidebarContentProps {
   onLink?: (artifact: Artifact) => void;
   onDelete?: (artifactId: string) => void;
   onClick?: (artifact: Artifact) => void;
+  onEdit?: (artifact: Artifact) => void;
   showCloseButton?: boolean;
 }
 
@@ -18,8 +20,47 @@ export const ArtifactsSidebarContent = ({
   onLink,
   onDelete,
   onClick,
+  onEdit,
   showCloseButton = true,
 }: ArtifactsSidebarContentProps) => {
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+
+  // 获取所有唯一的 tags
+  const allTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    artifacts.forEach((artifact) => {
+      if (artifact.tags) {
+        artifact.tags.forEach((tag) => tagSet.add(tag));
+      }
+    });
+    return Array.from(tagSet).sort();
+  }, [artifacts]);
+
+  // 过滤 artifacts
+  const filteredArtifacts = useMemo(() => {
+    return artifacts.filter((artifact) => {
+      // 关键字过滤
+      if (searchKeyword) {
+        const keyword = searchKeyword.toLowerCase();
+        const matchesKeyword =
+          artifact.name.toLowerCase().includes(keyword) ||
+          artifact.content?.toLowerCase().includes(keyword) ||
+          artifact.tags?.some((tag) => tag.toLowerCase().includes(keyword));
+        if (!matchesKeyword) return false;
+      }
+
+      // Tag 过滤
+      if (selectedTags.length > 0) {
+        const hasSelectedTag =
+          artifact.tags &&
+          selectedTags.some((selectedTag) => artifact.tags!.includes(selectedTag));
+        if (!hasSelectedTag) return false;
+      }
+
+      return true;
+    });
+  }, [artifacts, searchKeyword, selectedTags]);
 
   return (
     <div
@@ -33,32 +74,80 @@ export const ArtifactsSidebarContent = ({
       {/* Header */}
       <div
         style={{
-          padding: "16px",
+          padding: "12px",
           borderBottom: "1px solid var(--border)",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
+          flexDirection: "column",
+          gap: "8px",
           flexShrink: 0,
         }}
       >
-        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>
-          Artifacts ({artifacts.length})
-        </h3>
-        {showCloseButton && onClose && (
-          <Button
-            type="text"
-            icon={<CloseOutlined />}
-            onClick={onClose}
-            style={{
-              width: "32px",
-              height: "32px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-            title="Close"
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>
+            Artifacts ({filteredArtifacts.length}/{artifacts.length})
+          </h3>
+          {showCloseButton && onClose && (
+            <Button
+              type="text"
+              icon={<CloseOutlined />}
+              onClick={onClose}
+              style={{
+                width: "28px",
+                height: "28px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 0,
+              }}
+              title="Close"
+            />
+          )}
+        </div>
+
+        {/* Search and Tag Filter - Side by Side */}
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            alignItems: "flex-start",
+          }}
+        >
+          {/* Search Input */}
+          <Input
+            placeholder="搜尋..."
+            prefix={<SearchOutlined style={{ fontSize: "12px" }} />}
+            value={searchKeyword}
+            onChange={(e) => setSearchKeyword(e.target.value)}
+            allowClear
+            size="small"
+            style={{ flex: 1, fontSize: "12px" }}
           />
-        )}
+
+          {/* Tag Filter */}
+          {allTags.length > 0 && (
+            <Select
+              mode="multiple"
+              placeholder="標籤"
+              value={selectedTags}
+              onChange={setSelectedTags}
+              options={allTags.map((tag) => ({ label: tag, value: tag }))}
+              size="small"
+              allowClear
+              maxTagCount={1}
+              style={{ 
+                width: "120px",
+                fontSize: "12px",
+              }}
+              popupMatchSelectWidth={false}
+            />
+          )}
+        </div>
       </div>
 
       {/* Content */}
@@ -79,11 +168,21 @@ export const ArtifactsSidebarContent = ({
           >
             目前沒有正在處理的 Artifacts
           </p>
+        ) : filteredArtifacts.length === 0 ? (
+          <p
+            style={{
+              color: "#999",
+              textAlign: "center",
+              padding: "40px 0",
+            }}
+          >
+            沒有符合條件的 Artifacts
+          </p>
         ) : (
           <div
             style={{ display: "flex", flexDirection: "column", gap: "16px" }}
           >
-            {[...artifacts]
+            {[...filteredArtifacts]
               .sort(
                 (a, b) =>
                   new Date(b.updatedAt).getTime() -
@@ -96,6 +195,7 @@ export const ArtifactsSidebarContent = ({
                   onLink={onLink}
                   onDelete={onDelete}
                   onClick={onClick}
+                  onEdit={onEdit}
                 />
               ))}
           </div>
