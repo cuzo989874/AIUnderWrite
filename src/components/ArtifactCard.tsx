@@ -7,6 +7,7 @@ import {
   DownloadOutlined,
   LinkOutlined,
   DeleteOutlined,
+  EditOutlined,
 } from "@ant-design/icons";
 import { TrashIcon } from "lucide-react";
 import type { Artifact } from "../types/project";
@@ -16,6 +17,7 @@ interface ArtifactCardProps {
   onLink?: (artifact: Artifact) => void;
   onDelete?: (artifactId: string) => void;
   onClick?: (artifact: Artifact) => void;
+  onEdit?: (artifact: Artifact) => void;
 }
 
 export const ArtifactCard = ({
@@ -23,6 +25,7 @@ export const ArtifactCard = ({
   onLink,
   onDelete,
   onClick,
+  onEdit,
 }: ArtifactCardProps) => {
   const getStatusIcon = (status: Artifact["status"]) => {
     switch (status) {
@@ -145,6 +148,34 @@ export const ArtifactCard = ({
         </div>
       )}
 
+      {/* Tags Display */}
+      {artifact.tags && artifact.tags.length > 0 && (
+        <div
+          style={{
+            marginTop: "8px",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "4px",
+          }}
+        >
+          {artifact.tags.map((tag) => (
+            <span
+              key={tag}
+              style={{
+                fontSize: "11px",
+                padding: "2px 6px",
+                backgroundColor: "#e6f7ff",
+                color: "#1890ff",
+                borderRadius: "4px",
+                border: "1px solid #91d5ff",
+              }}
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+
       <div
         style={{
           marginTop: "12px",
@@ -168,12 +199,27 @@ export const ArtifactCard = ({
             alignItems: "center",
           }}
         >
+          {onEdit && (
+            <Button
+              type="text"
+              size="small"
+              icon={<EditOutlined />}
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(artifact);
+              }}
+              title="編輯"
+            />
+          )}
           {onLink && (
             <Button
               type="text"
               size="small"
               icon={<LinkOutlined />}
-              onClick={handleLinkClick}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleLinkClick();
+              }}
             >
               Link
             </Button>
@@ -183,7 +229,10 @@ export const ArtifactCard = ({
               type="text"
               size="small"
               icon={<DownloadOutlined />}
-              onClick={handleDownload}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDownload();
+              }}
             >
               下載
             </Button>
@@ -193,7 +242,10 @@ export const ArtifactCard = ({
               type="text"
               danger
               size="small"
-              onClick={() => onDelete(artifact.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(artifact.id);
+              }}
             >
               <TrashIcon size={16} />
             </Button>
