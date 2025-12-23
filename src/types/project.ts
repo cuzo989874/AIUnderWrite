@@ -39,6 +39,7 @@ export interface Artifact {
   createdAt: string;
   updatedAt: string;
   error?: string;
+  tags?: string[]; // 標籤列表
 }
 
 export interface Project {
