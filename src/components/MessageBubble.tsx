@@ -1,21 +1,25 @@
 import ReactMarkdown from "react-markdown";
-import type { ChatMessage, Dependency } from "../types/project";
+import type { ChatMessage, Dependency, Artifact } from "../types/project";
 import { chatMarkdownComponents } from "../utils/markdownComponents";
 
 interface MessageBubbleProps {
   message: ChatMessage;
   dependencies?: Dependency[];
+  artifacts?: Artifact[];
   onMentionClick?: (dependency: Dependency) => void;
+  onArtifactMentionClick?: (artifact: Artifact) => void;
 }
 
-// 渲染消息内容，将 @{{DependencyName}} 转换为蓝色链接
+// 渲染消息内容，将 @{{Name}} 转换为链接
 const renderMessageContent = (
   content: string,
   isUser: boolean,
   dependencies: Dependency[] = [],
-  onMentionClick?: (dependency: Dependency) => void
+  artifacts: Artifact[] = [],
+  onMentionClick?: (dependency: Dependency) => void,
+  onArtifactMentionClick?: (artifact: Artifact) => void
 ) => {
-  // 匹配 @{{DependencyName}} 格式
+  // 匹配 @{{Name}} 格式
   const mentionRegex = /@([^\s@]+)/g;
   const parts: (string | React.ReactElement)[] = [];
   let lastIndex = 0;
@@ -27,29 +31,46 @@ const renderMessageContent = (
       parts.push(content.substring(lastIndex, match.index));
     }
     
-    // 添加 @{{DependencyName}} 作为蓝色链接
-    const dependencyName = match[1];
-    const dependency = dependencies.find((dep) => dep.name === dependencyName);
+    // 查找是 dependency 还是 artifact
+    const mentionName = match[1];
+    const dependency = dependencies.find((dep) => dep.name === mentionName);
+    const artifact = artifacts.find((art) => art.name === mentionName);
+    
+    const isDependency = !!dependency;
+    const isArtifact = !!artifact;
+    const isClickable = (isDependency && onMentionClick) || (isArtifact && onArtifactMentionClick);
     
     parts.push(
       <span
         key={match.index}
         style={{
-          color: isUser ? "#fff" : "#1890ff",
+          color: isUser 
+            ? "#fff" 
+            : isArtifact 
+              ? "#52c41a" 
+              : "#1890ff",
           fontWeight: 500,
           textDecoration: "underline",
-          cursor: dependency && onMentionClick ? "pointer" : "default",
-          backgroundColor: dependency && onMentionClick ? (isUser ? "rgba(255,255,255,0.2)" : "rgba(24,144,255,0.1)") : "transparent",
-          padding: dependency && onMentionClick ? "2px 4px" : "0",
-          borderRadius: dependency && onMentionClick ? "4px" : "0",
+          cursor: isClickable ? "pointer" : "default",
+          backgroundColor: isClickable 
+            ? (isUser 
+                ? "rgba(255,255,255,0.2)" 
+                : isArtifact
+                  ? "rgba(82,196,26,0.1)"
+                  : "rgba(24,144,255,0.1)") 
+            : "transparent",
+          padding: isClickable ? "2px 4px" : "0",
+          borderRadius: isClickable ? "4px" : "0",
         }}
         onClick={() => {
           if (dependency && onMentionClick) {
             onMentionClick(dependency);
+          } else if (artifact && onArtifactMentionClick) {
+            onArtifactMentionClick(artifact);
           }
         }}
       >
-        @{dependencyName}
+        @{mentionName}
       </span>
     );
     
@@ -67,7 +88,9 @@ const renderMessageContent = (
 export const MessageBubble = ({
   message,
   dependencies = [],
+  artifacts = [],
   onMentionClick,
+  onArtifactMentionClick,
 }: MessageBubbleProps) => {
   const isUser = message.role === "user";
   
@@ -136,7 +159,14 @@ export const MessageBubble = ({
             </ReactMarkdown>
           ) : (
             <div style={{ whiteSpace: "pre-wrap", lineHeight: "1.6" }}>
-              {renderMessageContent(message.content, isUser, dependencies, onMentionClick)}
+              {renderMessageContent(
+                message.content, 
+                isUser, 
+                dependencies, 
+                artifacts,
+                onMentionClick,
+                onArtifactMentionClick
+              )}
             </div>
           )}
         </div>

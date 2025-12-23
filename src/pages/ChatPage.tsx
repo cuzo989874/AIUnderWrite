@@ -15,6 +15,7 @@ import {
   ArtifactsSidebar,
   ArtifactsSidebarWrapper,
   artifactsSidebarConfig,
+  mockCreditReport,
 } from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
 import { Sidebar } from "../components/Sidebar";
@@ -45,9 +46,20 @@ function ChatPage() {
       if (foundProject) {
         setProject(foundProject);
         
-        // 載入 artifacts
-        if (foundProject.artifacts) {
-          setArtifacts(foundProject.artifacts);
+        // 載入 artifacts，如果沒有則使用 mock 數據作為第一個項目
+        if (foundProject.artifacts && foundProject.artifacts.length > 0) {
+          // 檢查是否已經包含 mock 報告，如果沒有則添加到開頭
+          const hasMockReport = foundProject.artifacts.some(
+            (a: Artifact) => a.id === mockCreditReport.id
+          );
+          if (hasMockReport) {
+            setArtifacts(foundProject.artifacts);
+          } else {
+            setArtifacts([mockCreditReport, ...foundProject.artifacts]);
+          }
+        } else {
+          // 如果沒有 artifacts，使用 mock 數據
+          setArtifacts([mockCreditReport]);
         }
         
         // 如果項目已有 chat，載入它；否則創建新 chat
@@ -162,6 +174,56 @@ function ChatPage() {
     }
   };
 
+  const handleInsertArtifactMention = (artifact: Artifact) => {
+    // 獲取當前光標位置（如果可能）
+    const textArea = document.activeElement as HTMLTextAreaElement;
+    const cursorPos = textArea?.selectionStart || inputValue.length;
+    
+    // 從光標位置向前查找最近的 @
+    let lastAtIndex = -1;
+    for (let i = cursorPos - 1; i >= 0; i--) {
+      if (inputValue[i] === '@') {
+        lastAtIndex = i;
+        break;
+      }
+      // 如果遇到空格或換行，停止查找
+      if (inputValue[i] === ' ' || inputValue[i] === '\n') {
+        break;
+      }
+    }
+    
+    if (lastAtIndex !== -1) {
+      // 找到 @ 後面的文本（直到光標位置），並移除它
+      const beforeMention = inputValue.substring(0, lastAtIndex);
+      const afterMention = inputValue.substring(cursorPos);
+      const mentionText = `@${artifact.name} `;
+      const newValue = beforeMention + mentionText + afterMention;
+      setInputValue(newValue);
+      
+      // 設置光標位置到插入文本之後
+      setTimeout(() => {
+        if (textArea) {
+          const newCursorPos = lastAtIndex + mentionText.length;
+          textArea.setSelectionRange(newCursorPos, newCursorPos);
+          textArea.focus();
+        }
+      }, 0);
+    } else {
+      // 如果沒有找到 @，直接在末尾添加
+      const mentionText = `@${artifact.name} `;
+      setInputValue(inputValue + mentionText);
+    }
+  };
+
+  const handleLinkArtifact = (artifact: Artifact) => {
+    const mentionText = `@${artifact.name}`;
+    if (inputValue.trim()) {
+      setInputValue(inputValue + " " + mentionText);
+    } else {
+      setInputValue(mentionText);
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!inputValue.trim() || !chat || isLoading) return;
 
@@ -239,14 +301,42 @@ function ChatPage() {
   const saveArtifacts = (updatedArtifacts: Artifact[]) => {
     if (!project) return;
 
+    // 確保 mockCreditReport 始終在列表的第一個位置
+    const hasMockReport = updatedArtifacts.some(
+      (a: Artifact) => a.id === mockCreditReport.id
+    );
+    const artifactsToSave = hasMockReport
+      ? updatedArtifacts
+      : [mockCreditReport, ...updatedArtifacts];
+    
+    // 確保 mockCreditReport 在第一位（如果存在）
+    const sortedArtifacts = artifactsToSave.sort((a: Artifact, b: Artifact) => {
+      if (a.id === mockCreditReport.id) return -1;
+      if (b.id === mockCreditReport.id) return 1;
+      return 0;
+    });
+
     const projects = JSON.parse(localStorage.getItem("projects") || "[]");
     const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
     if (projectIndex !== -1) {
-      projects[projectIndex].artifacts = updatedArtifacts;
+      projects[projectIndex].artifacts = sortedArtifacts;
       localStorage.setItem("projects", JSON.stringify(projects));
       setProject(projects[projectIndex]);
-      setArtifacts(updatedArtifacts);
+      setArtifacts(sortedArtifacts);
     }
+  };
+
+  // 删除 artifact
+  const handleDeleteArtifact = (artifactId: string) => {
+    // 不允许删除 mockCreditReport
+    if (artifactId === mockCreditReport.id) {
+      message.warning("無法刪除預設的授信報告");
+      return;
+    }
+
+    const updatedArtifacts = artifacts.filter((a) => a.id !== artifactId);
+    saveArtifacts(updatedArtifacts);
+    message.success("已刪除 Artifact");
   };
 
   // 当 artifacts 变化时自动保存（仅在 project 加载后）
@@ -373,6 +463,8 @@ function ChatPage() {
                   return next;
                 });
               }}
+              onLink={handleLinkArtifact}
+              onDelete={handleDeleteArtifact}
             />
           </ArtifactsSidebarWrapper>
         )}
@@ -402,9 +494,14 @@ function ChatPage() {
               messages={chat.messages}
               isLoading={isLoading}
               dependencies={project.dependencies || []}
+              artifacts={artifacts}
               onMentionClick={(dependency) => {
                 setSelectedDependency(dependency);
                 setIsDependencyDetailOpen(true);
+              }}
+              onArtifactMentionClick={(artifact) => {
+                // 可以在这里添加 artifact 点击处理，比如打开详情或跳转
+                console.log("Artifact mentioned:", artifact);
               }}
             />
           </div>
@@ -416,7 +513,9 @@ function ChatPage() {
             onSend={handleSendMessage}
             isLoading={isLoading}
             dependencies={project.dependencies || []}
+            artifacts={artifacts}
             onInsertMention={handleInsertMention}
+            onInsertArtifactMention={handleInsertArtifactMention}
           />
         </div>
       </div>
