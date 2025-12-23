@@ -19,6 +19,7 @@ import {
 } from "../components/ChatSidebar";
 import {
   mockCreditReport,
+  mockArtifacts,
   artifactsSidebarConfig,
 } from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
