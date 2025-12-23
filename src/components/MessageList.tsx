@@ -24,7 +24,7 @@ export const MessageList = ({
 
   useEffect(() => {
     // 自動滾動到底部
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView();
   }, [messages]);
 
   if (messages.length === 0) {

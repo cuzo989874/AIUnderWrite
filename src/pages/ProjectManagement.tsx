@@ -88,13 +88,13 @@ function ProjectManagement() {
   const handleCreateProject = () => {
     // 產生新的專案 ID
     const newProjectId = `project-${Date.now()}`;
-    // 直接導航到新專案的 chat 頁面，頁面會自動建立專案和 chat
-    navigate(`/projects/${newProjectId}/chat`);
+    // 直接導航到新專案頁面，頁面會自動建立專案和 chat
+    navigate(`/projects/${newProjectId}`);
   };
 
   const handleViewProject = (projectId: string) => {
-    // 導航到專案的 chat 頁面
-    navigate(`/projects/${projectId}/chat`);
+    // 導航到專案頁面
+    navigate(`/projects/${projectId}`);
   };
 
   const handleDeleteProject = (projectId: string) => {
