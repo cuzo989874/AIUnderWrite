@@ -1,7 +1,7 @@
 import { useState, ReactNode } from "react";
 import { Button } from "antd";
 
-export type SidebarId = "dependencies" | string;
+export type SidebarId = "dependencies" | "artifacts" | string;
 
 interface SidebarItem {
   id: SidebarId;

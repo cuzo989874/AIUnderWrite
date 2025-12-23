@@ -29,6 +29,18 @@ export interface Chat {
   updatedAt: string;
 }
 
+export interface Artifact {
+  id: string;
+  name: string;
+  type: "file" | "text" | "code";
+  content?: string;
+  status: "processing" | "completed" | "error";
+  progress?: number; // 0-100
+  createdAt: string;
+  updatedAt: string;
+  error?: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -36,5 +48,6 @@ export interface Project {
   createdAt: string;
   dependencies: Dependency[];
   chat?: Chat; // Single chat per project
+  artifacts?: Artifact[]; // AI 正在處理的文件
 }
 

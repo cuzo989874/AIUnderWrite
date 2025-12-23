@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { message, Spin } from "antd";
-import type { Project, Chat, ChatMessage, Dependency } from "../types/project";
+import type { Project, Chat, ChatMessage, Dependency, Artifact } from "../types/project";
 import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
 import { ChatHeader } from "../components/ChatHeader";
 import { MessageList } from "../components/MessageList";
@@ -11,6 +11,11 @@ import {
   DependencySidebarWrapper,
   dependencySidebarConfig,
 } from "../components/DependencySidebar";
+import {
+  ArtifactsSidebar,
+  ArtifactsSidebarWrapper,
+  artifactsSidebarConfig,
+} from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
 import { Sidebar } from "../components/Sidebar";
 import type { SidebarId } from "../components/Sidebar";
@@ -25,6 +30,7 @@ function ChatPage() {
   const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies"]));
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
+  const [artifacts, setArtifacts] = useState<Artifact[]>([]);
 
   useEffect(() => {
     if (!projectId) {
@@ -36,13 +42,18 @@ function ChatPage() {
     const projects = JSON.parse(localStorage.getItem("projects") || "[]");
     const foundProject = projects.find((p: Project) => p.id === projectId);
 
-    if (foundProject) {
-      setProject(foundProject);
-      
-      // 如果項目已有 chat，載入它；否則創建新 chat
-      if (foundProject.chat) {
-        setChat(foundProject.chat);
-      } else {
+      if (foundProject) {
+        setProject(foundProject);
+        
+        // 載入 artifacts
+        if (foundProject.artifacts) {
+          setArtifacts(foundProject.artifacts);
+        }
+        
+        // 如果項目已有 chat，載入它；否則創建新 chat
+        if (foundProject.chat) {
+          setChat(foundProject.chat);
+        } else {
         // 創建新對話並立即保存
         const newChat: Chat = {
           id: `chat-${Date.now()}`,
@@ -204,7 +215,7 @@ function ChatPage() {
     }, 1500);
   };
 
-  // 计算 sidebar 总宽度
+  // 计算左侧 sidebar 总宽度
   const sidebarOffset = useMemo(() => {
     let offset = 48; // Icon bar width
     if (openSidebars.has("dependencies")) {
@@ -214,7 +225,43 @@ function ChatPage() {
     return offset;
   }, [openSidebars]);
 
-  // Sidebar items 配置
+  // 计算右侧 sidebar 总宽度
+  const rightSidebarOffset = useMemo(() => {
+    let offset = 0; // Icon bar width
+    if (openSidebars.has("artifacts")) {
+      offset += artifactsSidebarConfig.width;
+    }
+    // 未来可以添加其他右侧 sidebar 的宽度计算
+    return offset;
+  }, [openSidebars]);
+
+  // 保存 artifacts 到 project
+  const saveArtifacts = (updatedArtifacts: Artifact[]) => {
+    if (!project) return;
+
+    const projects = JSON.parse(localStorage.getItem("projects") || "[]");
+    const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
+    if (projectIndex !== -1) {
+      projects[projectIndex].artifacts = updatedArtifacts;
+      localStorage.setItem("projects", JSON.stringify(projects));
+      setProject(projects[projectIndex]);
+      setArtifacts(updatedArtifacts);
+    }
+  };
+
+  // 当 artifacts 变化时自动保存（仅在 project 加载后）
+  useEffect(() => {
+    if (project && projectId) {
+      // 只在 artifacts 与 project.artifacts 不同时保存，避免循环
+      const currentArtifacts = project.artifacts || [];
+      if (JSON.stringify(artifacts) !== JSON.stringify(currentArtifacts)) {
+        saveArtifacts(artifacts);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artifacts, project?.id]); // 只在 artifacts 或 project.id 变化时保存
+
+  // Sidebar items 配置（包含左侧和右侧的 sidebar）
   const sidebarItems = useMemo(() => {
     if (!project) return [];
     
@@ -245,9 +292,14 @@ function ChatPage() {
           </DependencySidebarWrapper>
         ),
       },
+      {
+        ...artifactsSidebarConfig,
+        // artifacts 的内容会单独在右侧渲染，这里只返回 null
+        content: () => null,
+      },
       // 未来可以添加更多 sidebar items
     ];
-  }, [project, projectId]);
+  }, [project, projectId, artifacts]);
 
   if (!project || !chat) {
     return (
@@ -281,7 +333,7 @@ function ChatPage() {
           overflow: "hidden",
         }}
       >
-        {/* Sidebar */}
+        {/* Sidebar - 包含左侧和右侧的 sidebar icons */}
         {project && sidebarItems.length > 0 && (
           <Sidebar
             items={sidebarItems}
@@ -300,6 +352,31 @@ function ChatPage() {
           />
         )}
 
+        {/* Right Sidebar Contents - artifacts 从右侧弹出 */}
+        {project && openSidebars.has("artifacts") && (
+          <ArtifactsSidebarWrapper
+            offset={0}
+            width={artifactsSidebarConfig.width}
+            zIndex={99}
+          >
+            <ArtifactsSidebar
+              project={project}
+              artifacts={artifacts}
+              onToggle={(id) => {
+                setOpenSidebars((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(id)) {
+                    next.delete(id);
+                  } else {
+                    next.add(id);
+                  }
+                  return next;
+                });
+              }}
+            />
+          </ArtifactsSidebarWrapper>
+        )}
+
         {/* Main Content */}
         <div
           style={{
@@ -307,7 +384,8 @@ function ChatPage() {
             display: "flex",
             flexDirection: "column",
             marginLeft: `${sidebarOffset}px`,
-            transition: "margin-left 0.3s ease",
+            marginRight: `${rightSidebarOffset}px`,
+            transition: "margin-left 0.3s ease, margin-right 0.3s ease",
             overflow: "hidden",
           }}
         >
