@@ -1,7 +1,7 @@
 import { useState, ReactNode } from "react";
 import { Button } from "antd";
 
-export type SidebarId = "dependencies" | "artifacts" | string;
+export type SidebarId = "dependencies" | "artifacts" | "chat" | string;
 
 interface SidebarItem {
   id: SidebarId;
@@ -16,6 +16,7 @@ interface SidebarProps {
   defaultOpen?: SidebarId[];
   openSidebars?: Set<SidebarId>;
   onToggle?: (id: SidebarId) => void;
+  rightSidebarItems?: SidebarItem[];
 }
 
 export const Sidebar = ({
@@ -23,6 +24,7 @@ export const Sidebar = ({
   defaultOpen = [],
   openSidebars: controlledOpenSidebars,
   onToggle: controlledOnToggle,
+  rightSidebarItems = [],
 }: SidebarProps) => {
   const [internalOpenSidebars, setInternalOpenSidebars] = useState<Set<SidebarId>>(
     new Set(defaultOpen)
@@ -116,6 +118,42 @@ export const Sidebar = ({
           </div>
         );
       })}
+
+      {/* Right Icon Bar - 右侧图标栏 */}
+      <div
+        style={{
+          position: "absolute",
+          right: 0,
+          inset: "0 auto",
+          width: "48px",
+          backgroundColor: "white",
+          borderLeft: "1px solid rgb(224, 224, 224)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          paddingTop: "16px",
+          zIndex: 100,
+        }}
+      >
+        {/* Right Sidebar Items */}
+        {rightSidebarItems.map((item) => (
+          <Button
+            key={item.id}
+            type={openSidebars.has(item.id) ? "primary" : "text"}
+            icon={item.icon}
+            onClick={() => toggleSidebar(item.id)}
+            style={{
+              width: "40px",
+              height: "40px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginBottom: "8px",
+            }}
+            title={item.title}
+          />
+        ))}
+      </div>
     </>
   );
 };
