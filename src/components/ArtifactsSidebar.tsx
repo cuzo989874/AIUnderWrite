@@ -78,6 +78,7 @@ export const mockCreditReport: Artifact = {
   name: "XX公司授信報告",
   type: "text",
   status: "completed",
+  tags: ["授信報告"],
   content: `# XX公司授信報告
 
 ## 目錄
@@ -294,4 +295,115 @@ XX公司整體經營狀況良好，財務結構穩健，具備良好的償債能
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 };
+
+// Mock 数据：摘要 Artifact
+export const mockSummaryArtifact: Artifact = {
+  id: "artifact-summary-001",
+  name: "財務報表摘要",
+  type: "text",
+  status: "completed",
+  tags: ["摘要"],
+  content: `# 財務報表摘要
+
+## 公司基本資訊
+- **公司名稱：** XX股份有限公司
+- **統一編號：** 12345678
+- **成立日期：** 2015年3月15日
+- **資本額：** 新台幣2億元
+
+## 財務概況摘要
+
+### 營收表現
+近三年營收持續成長：
+- 2021年：新台幣8.5億元
+- 2022年：新台幣9.8億元（年增15.3%）
+- 2023年：新台幣11.2億元（年增14.3%）
+
+### 獲利能力
+- **毛利率：** 2023年達31.8%，逐年提升
+- **營業利益率：** 2023年為14.2%
+- **淨利率：** 2023年為9.8%
+
+### 財務結構
+- **資產負債率：** 維持在45%左右，屬於合理範圍
+- **流動比率：** 2023年為2.05，優於行業平均
+- **速動比率：** 2023年為1.58，顯示良好的短期償債能力
+
+### 現金流狀況
+- 經營活動現金流持續為正且逐年增長
+- 2023年經營活動現金流：新台幣1.1億元
+- 期末現金餘額：新台幣1.6億元
+
+## 關鍵指標
+| 指標 | 2021 | 2022 | 2023 |
+|------|------|------|------|
+| 營收（千元） | 850,000 | 980,000 | 1,120,000 |
+| 毛利率 | 28.5% | 30.2% | 31.8% |
+| 淨利率 | 8.5% | 9.2% | 9.8% |
+| 流動比率 | 1.85 | 1.92 | 2.05 |
+
+## 結論
+公司財務狀況穩健，營收持續成長，獲利能力逐年提升，具備良好的償債能力和現金流狀況。`,
+  createdAt: new Date(Date.now() - 86400000).toISOString(), // 1天前
+  updatedAt: new Date(Date.now() - 86400000).toISOString(),
+};
+
+// Mock 数据：翻譯 Artifact
+export const mockTranslationArtifact: Artifact = {
+  id: "artifact-translation-001",
+  name: "英文財務報表翻譯",
+  type: "text",
+  status: "completed",
+  tags: ["翻譯"],
+  content: `# Financial Statement Translation
+
+## Company Basic Information
+- **Company Name:** XX Co., Ltd.
+- **Tax ID:** 12345678
+- **Established Date:** March 15, 2015
+- **Capital:** NT$ 200 million
+
+## Financial Overview
+
+### Revenue Performance
+Revenue has been growing steadily over the past three years:
+- 2021: NT$ 850 million
+- 2022: NT$ 980 million (YoY growth: 15.3%)
+- 2023: NT$ 1.12 billion (YoY growth: 14.3%)
+
+### Profitability
+- **Gross Margin:** 31.8% in 2023, increasing year by year
+- **Operating Profit Margin:** 14.2% in 2023
+- **Net Profit Margin:** 9.8% in 2023
+
+### Financial Structure
+- **Debt-to-Asset Ratio:** Maintained around 45%, within reasonable range
+- **Current Ratio:** 2.05 in 2023, better than industry average
+- **Quick Ratio:** 1.58 in 2023, indicating good short-term solvency
+
+### Cash Flow Status
+- Operating cash flow has been positive and growing year by year
+- Operating cash flow in 2023: NT$ 110 million
+- Ending cash balance: NT$ 160 million
+
+## Key Indicators
+| Indicator | 2021 | 2022 | 2023 |
+|-----------|------|------|------|
+| Revenue (thousands) | 850,000 | 980,000 | 1,120,000 |
+| Gross Margin | 28.5% | 30.2% | 31.8% |
+| Net Profit Margin | 8.5% | 9.2% | 9.8% |
+| Current Ratio | 1.85 | 1.92 | 2.05 |
+
+## Conclusion
+The company maintains a stable financial position with continuous revenue growth, improving profitability year by year, and demonstrates good solvency and cash flow conditions.`,
+  createdAt: new Date(Date.now() - 172800000).toISOString(), // 2天前
+  updatedAt: new Date(Date.now() - 172800000).toISOString(),
+};
+
+// 导出所有 mock artifacts
+export const mockArtifacts: Artifact[] = [
+  mockCreditReport,
+  mockSummaryArtifact,
+  mockTranslationArtifact,
+];
 
