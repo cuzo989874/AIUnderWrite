@@ -22,7 +22,7 @@ function ChatPage() {
 
   useEffect(() => {
     if (!projectId) {
-      navigate("/");
+      navigate("/projects");
       return;
     }
 
@@ -220,7 +220,7 @@ function ChatPage() {
         project={project}
         chat={chat}
         projectId={projectId!}
-        onBack={() => navigate("/")}
+        onBack={() => navigate("/projects")}
         onOpenDependencies={() => setIsDependencyDrawerOpen(true)}
       />
 
