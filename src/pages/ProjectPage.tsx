@@ -19,7 +19,6 @@ import {
 } from "../components/ChatSidebar";
 import {
   mockCreditReport,
-  mockArtifacts,
   artifactsSidebarConfig,
 } from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
@@ -504,7 +503,7 @@ function ProjectPage() {
       style={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100dvh - 64px)",
+        height: "100dvh",
         overflow: "hidden",
       }}
     >
