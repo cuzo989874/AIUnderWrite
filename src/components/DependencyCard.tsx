@@ -57,7 +57,7 @@ export const DependencyCard = ({
           marginBottom: "8px",
         }}
       >
-        <div style={{ flex: 1, minWidth: 0, marginTop: 6 }}>
+        <div style={{ flex: 1, maxWidth: "100%", minWidth: 0, marginTop: 6 }}>
           <div
             style={{
               display: "flex",
