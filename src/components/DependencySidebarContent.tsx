@@ -17,6 +17,7 @@ interface DependencySidebarContentProps {
   onFileUpload: UploadProps["onChange"];
   onDelete: (dependencyId: string) => void;
   onLink?: (dependency: Dependency) => void;
+  onClick?: (dependency: Dependency) => void;
   customRequest: UploadProps["customRequest"];
   uploadFileList: UploadFile[];
 }
@@ -28,6 +29,7 @@ export const DependencySidebarContent = ({
   onFileUpload,
   onDelete,
   onLink,
+  onClick,
   customRequest,
   uploadFileList,
 }: DependencySidebarContentProps) => {
@@ -148,6 +150,7 @@ export const DependencySidebarContent = ({
                   dependency={dependency}
                   onDelete={onDelete}
                   onLink={onLink}
+                  onClick={onClick}
                 />
               ))}
           </div>

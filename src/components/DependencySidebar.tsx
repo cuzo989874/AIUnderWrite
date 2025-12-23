@@ -12,6 +12,7 @@ interface DependencySidebarProps {
   projectId: string;
   onUpdate: (updatedProject: Project) => void;
   onLink?: (dependency: Dependency) => void;
+  onClick?: (dependency: Dependency) => void;
   onToggle?: (id: SidebarId) => void;
 }
 
@@ -20,6 +21,7 @@ export const DependencySidebar = ({
   projectId,
   onUpdate,
   onLink,
+  onClick,
   onToggle,
 }: DependencySidebarProps) => {
   const [isTextModalOpen, setIsTextModalOpen] = useState(false);
@@ -82,6 +84,7 @@ export const DependencySidebar = ({
         onFileUpload={handleFileUpload}
         onDelete={deleteDependency}
         onLink={onLink}
+        onClick={onClick}
         customRequest={customRequest}
         uploadFileList={uploadFileList}
       />

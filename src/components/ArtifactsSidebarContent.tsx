@@ -8,6 +8,7 @@ interface ArtifactsSidebarContentProps {
   onClose?: () => void;
   onLink?: (artifact: Artifact) => void;
   onDelete?: (artifactId: string) => void;
+  onClick?: (artifact: Artifact) => void;
   showCloseButton?: boolean;
 }
 
@@ -16,6 +17,7 @@ export const ArtifactsSidebarContent = ({
   onClose,
   onLink,
   onDelete,
+  onClick,
   showCloseButton = true,
 }: ArtifactsSidebarContentProps) => {
 
@@ -93,6 +95,7 @@ export const ArtifactsSidebarContent = ({
                   artifact={artifact}
                   onLink={onLink}
                   onDelete={onDelete}
+                  onClick={onClick}
                 />
               ))}
           </div>
