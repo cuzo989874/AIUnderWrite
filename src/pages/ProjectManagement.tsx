@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@lobehub/ui";
 
 import { Divider } from "antd";
@@ -34,7 +34,9 @@ function ProjectItem({
       }}
     >
       <div>
-        <h4>{project.name}</h4>
+        <Link to={`/projects/${project.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+          <h3>{project.name}</h3>
+        </Link>
         <p style={{ color: "#666" }}>
           {project.description || "No description"}
         </p>
@@ -43,15 +45,6 @@ function ProjectItem({
         </p>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <Button
-          type="primary"
-          variant="outlined"
-          icon={<EyeIcon size={16} />}
-          size="small"
-          onClick={() => onView(project.id)}
-        >
-          View
-        </Button>
         <Button
           type="primary"
           icon={<EditIcon size={16} />}
