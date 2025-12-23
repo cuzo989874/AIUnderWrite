@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { message, Spin, Button } from "antd";
+import { message, Spin } from "antd";
 import type { Project, Chat, ChatMessage, Dependency, Artifact } from "../types/project";
 import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
 import { ProjectHeader } from "../components/ProjectHeader";

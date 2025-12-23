@@ -2,8 +2,7 @@ import { Input, Button } from "antd";
 import { Send, AtSign } from "lucide-react";
 import { useState, useRef, useMemo } from "react";
 import type { Dependency, Artifact } from "../types/project";
-import { DependencyMentionPopup } from "./DependencyMentionPopup";
-import { ArtifactMentionPopup } from "./ArtifactMentionPopup";
+import { ChatMentionPopup } from "./ChatMentionPopup";
 import { MentionChip } from "./MentionChip";
 import { ArtifactMentionChip } from "./ArtifactMentionChip";
 
@@ -36,6 +35,7 @@ export const ChatInput = ({
   const [mentionQuery, setMentionQuery] = useState("");
   const [mentionPosition, setMentionPosition] = useState(0);
   const [isButtonTriggered, setIsButtonTriggered] = useState(false);
+  const [selectedMentionIndex, setSelectedMentionIndex] = useState(-1);
   const textAreaRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -76,20 +76,39 @@ export const ChatInput = ({
         setMentionQuery(afterAt);
         setMentionPosition(lastAtIndex);
         setIsButtonTriggered(false);
+        // Will be set to 0 after filtered items are calculated
+        setSelectedMentionIndex(0);
       } else {
         setShowMentionPopup(false);
         setIsButtonTriggered(false);
+        setSelectedMentionIndex(-1);
       }
     } else {
       setShowMentionPopup(false);
       setIsButtonTriggered(false);
+      setSelectedMentionIndex(-1);
     }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
-      if (showMentionPopup) {
+      if (showMentionPopup && selectedMentionIndex >= 0) {
         e.preventDefault();
+        // Select the currently highlighted item
+        const allItems = [
+          ...filteredDependencies.map((dep) => ({ type: "dependency" as const, data: dep })),
+          ...filteredArtifacts
+            .filter((a) => a.status === "completed")
+            .map((art) => ({ type: "artifact" as const, data: art })),
+        ];
+        const selectedItem = allItems[selectedMentionIndex];
+        if (selectedItem) {
+          if (selectedItem.type === "dependency") {
+            handleMentionSelect(selectedItem.data);
+          } else {
+            handleArtifactMentionSelect(selectedItem.data);
+          }
+        }
         return;
       }
       e.preventDefault();
@@ -102,14 +121,43 @@ export const ChatInput = ({
     if (e.key === "Escape" && showMentionPopup) {
       setShowMentionPopup(false);
       setMentionQuery("");
+      setSelectedMentionIndex(-1);
     }
   };
   
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    // 按上下鍵選擇 popup 中的項目（可選功能）
+    // 按上下鍵選擇 popup 中的項目
     if (showMentionPopup && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();
-      // 這裡可以實現鍵盤導航，暫時先不實現
+      const allItems = [
+        ...filteredDependencies.map((dep) => ({ type: "dependency" as const, data: dep })),
+        ...filteredArtifacts
+          .filter((a) => a.status === "completed")
+          .map((art) => ({ type: "artifact" as const, data: art })),
+      ];
+      
+      if (allItems.length === 0) return;
+      
+      let newIndex = selectedMentionIndex;
+      if (e.key === "ArrowDown") {
+        if (selectedMentionIndex < 0) {
+          newIndex = 0;
+        } else {
+          newIndex = selectedMentionIndex < allItems.length - 1 
+            ? selectedMentionIndex + 1 
+            : 0;
+        }
+      } else if (e.key === "ArrowUp") {
+        if (selectedMentionIndex < 0) {
+          newIndex = allItems.length - 1;
+        } else {
+          newIndex = selectedMentionIndex > 0 
+            ? selectedMentionIndex - 1 
+            : allItems.length - 1;
+        }
+      }
+      
+      setSelectedMentionIndex(newIndex);
     }
   };
 
@@ -136,6 +184,8 @@ export const ChatInput = ({
         setMentionQuery("");
         setIsButtonTriggered(true);
         setShowMentionPopup(true);
+        // Will be set to 0 after filtered items are calculated
+        setSelectedMentionIndex(0);
       }
     }, 0);
   };
@@ -176,10 +226,7 @@ export const ChatInput = ({
         }
       }, 0);
     }
-    setShowMentionPopup(false);
-    setMentionQuery("");
-    setMentionPosition(0);
-    setIsButtonTriggered(false);
+    // Note: Popup closing is handled in handleMentionSelect/handleArtifactMentionSelect
   };
 
   const handleMentionSelect = (dependency: Dependency) => {
@@ -188,6 +235,12 @@ export const ChatInput = ({
     } else {
       insertMention(dependency.name);
     }
+    // Close popup after selection
+    setShowMentionPopup(false);
+    setMentionQuery("");
+    setMentionPosition(0);
+    setIsButtonTriggered(false);
+    setSelectedMentionIndex(-1);
   };
 
   const handleArtifactMentionSelect = (artifact: Artifact) => {
@@ -196,6 +249,12 @@ export const ChatInput = ({
     } else {
       insertMention(artifact.name);
     }
+    // Close popup after selection
+    setShowMentionPopup(false);
+    setMentionQuery("");
+    setMentionPosition(0);
+    setIsButtonTriggered(false);
+    setSelectedMentionIndex(-1);
   };
 
   const filteredDependencies = useMemo(() => {
@@ -336,25 +395,18 @@ export const ChatInput = ({
             disabled={isLoading || disabled}
           />
           {showMentionPopup && (filteredDependencies.length > 0 || filteredArtifacts.length > 0) && (
-            <>
-              {filteredDependencies.length > 0 && (
-                <DependencyMentionPopup
-                  dependencies={filteredDependencies}
-                  onSelect={handleMentionSelect}
-                />
-              )}
-              {filteredArtifacts.length > 0 && (
-                <ArtifactMentionPopup
-                  artifacts={filteredArtifacts}
-                  onSelect={handleArtifactMentionSelect}
-                  style={
-                    filteredDependencies.length > 0
-                      ? { marginTop: filteredDependencies.length * 40 + "px" }
-                      : undefined
-                  }
-                />
-              )}
-            </>
+            <ChatMentionPopup
+              dependencies={filteredDependencies}
+              artifacts={filteredArtifacts}
+              onSelectDependency={handleMentionSelect}
+              onSelectArtifact={handleArtifactMentionSelect}
+              selectedIndex={selectedMentionIndex}
+              onClose={() => {
+                setShowMentionPopup(false);
+                setMentionQuery("");
+                setSelectedMentionIndex(-1);
+              }}
+            />
           )}
         </div>
         <Button
