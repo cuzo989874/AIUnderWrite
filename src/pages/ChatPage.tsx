@@ -1,34 +1,37 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { message, Spin } from "antd";
+import { message, Spin, Button } from "antd";
 import type { Project, Chat, ChatMessage, Dependency, Artifact } from "../types/project";
 import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
-import { ChatHeader } from "../components/ChatHeader";
-import { MessageList } from "../components/MessageList";
-import { ChatInput } from "../components/ChatInput";
+import { ProjectHeader } from "../components/ProjectHeader";
 import {
   DependencySidebar,
   DependencySidebarWrapper,
   dependencySidebarConfig,
 } from "../components/DependencySidebar";
 import {
-  ArtifactsSidebar,
-  ArtifactsSidebarWrapper,
-  artifactsSidebarConfig,
+  ArtifactsSidebarContent,
+} from "../components/ArtifactsSidebarContent";
+import {
+  ChatSidebar,
+  ChatSidebarWrapper,
+  chatSidebarConfig,
+} from "../components/ChatSidebar";
+import {
   mockCreditReport,
 } from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
 import { Sidebar } from "../components/Sidebar";
 import type { SidebarId } from "../components/Sidebar";
 
-function ChatPage() {
+function ProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const [project, setProject] = useState<Project | null>(null);
   const [chat, setChat] = useState<Chat | null>(null);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies"]));
+  const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies", "chat"]));
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
@@ -289,9 +292,9 @@ function ChatPage() {
 
   // 计算右侧 sidebar 总宽度
   const rightSidebarOffset = useMemo(() => {
-    let offset = 0; // Icon bar width
-    if (openSidebars.has("artifacts")) {
-      offset += artifactsSidebarConfig.width;
+    let offset = 0;
+    if (openSidebars.has("chat")) {
+      offset += chatSidebarConfig.width;
     }
     // 未来可以添加其他右侧 sidebar 的宽度计算
     return offset;
@@ -351,7 +354,7 @@ function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artifacts, project?.id]); // 只在 artifacts 或 project.id 变化时保存
 
-  // Sidebar items 配置（包含左侧和右侧的 sidebar）
+  // Sidebar items 配置（左侧 sidebar）
   const sidebarItems = useMemo(() => {
     if (!project) return [];
     
@@ -382,14 +385,25 @@ function ChatPage() {
           </DependencySidebarWrapper>
         ),
       },
-      {
-        ...artifactsSidebarConfig,
-        // artifacts 的内容会单独在右侧渲染，这里只返回 null
-        content: () => null,
-      },
       // 未来可以添加更多 sidebar items
     ];
-  }, [project, projectId, artifacts]);
+  }, [project, projectId]);
+
+  // Right Sidebar items 配置（右侧 sidebar）
+  const rightSidebarItems = useMemo(() => {
+    if (!project || !chat) return [];
+    
+    return [
+      {
+        ...dependencySidebarConfig,
+        content: () => null, // 内容在 ProjectPage 中单独渲染
+      },
+      {
+        ...chatSidebarConfig,
+        content: () => null, // 内容在 ProjectPage 中单独渲染
+      },
+    ];
+  }, [project, chat]);
 
   if (!project || !chat) {
     return (
@@ -408,7 +422,7 @@ function ChatPage() {
         overflow: "hidden",
       }}
     >
-      <ChatHeader
+      <ProjectHeader
         project={project}
         chat={chat}
         projectId={projectId!}
@@ -427,6 +441,7 @@ function ChatPage() {
         {project && sidebarItems.length > 0 && (
           <Sidebar
             items={sidebarItems}
+            rightSidebarItems={rightSidebarItems}
             openSidebars={openSidebars}
             onToggle={(id) => {
               setOpenSidebars((prev) => {
@@ -442,16 +457,32 @@ function ChatPage() {
           />
         )}
 
-        {/* Right Sidebar Contents - artifacts 从右侧弹出 */}
-        {project && openSidebars.has("artifacts") && (
-          <ArtifactsSidebarWrapper
-            offset={0}
-            width={artifactsSidebarConfig.width}
+        {/* Right Sidebar Contents - chat 从右侧弹出 */}
+        {project && chat && openSidebars.has("chat") && (
+          <ChatSidebarWrapper
+            offset={48}
+            width={chatSidebarConfig.width}
             zIndex={99}
           >
-            <ArtifactsSidebar
+            <ChatSidebar
               project={project}
+              chat={chat}
+              inputValue={inputValue}
+              isLoading={isLoading}
+              dependencies={project.dependencies || []}
               artifacts={artifacts}
+              onInputChange={setInputValue}
+              onSend={handleSendMessage}
+              onInsertMention={handleInsertMention}
+              onInsertArtifactMention={handleInsertArtifactMention}
+              onMentionClick={(dependency) => {
+                setSelectedDependency(dependency);
+                setIsDependencyDetailOpen(true);
+              }}
+              onArtifactMentionClick={(artifact) => {
+                // 可以在这里添加 artifact 点击处理，比如打开详情或跳转
+                console.log("Artifact mentioned:", artifact);
+              }}
               onToggle={(id) => {
                 setOpenSidebars((prev) => {
                   const next = new Set(prev);
@@ -463,13 +494,11 @@ function ChatPage() {
                   return next;
                 });
               }}
-              onLink={handleLinkArtifact}
-              onDelete={handleDeleteArtifact}
             />
-          </ArtifactsSidebarWrapper>
+          </ChatSidebarWrapper>
         )}
 
-        {/* Main Content */}
+        {/* Main Content - Artifacts */}
         <div
           style={{
             flex: 1,
@@ -481,41 +510,11 @@ function ChatPage() {
             overflow: "hidden",
           }}
         >
-          {/* 消息列表 */}
-          <div
-            style={{
-              flex: 1,
-              overflow: "auto",
-              padding: "24px",
-              backgroundColor: "#f5f5f5",
-            }}
-          >
-            <MessageList
-              messages={chat.messages}
-              isLoading={isLoading}
-              dependencies={project.dependencies || []}
-              artifacts={artifacts}
-              onMentionClick={(dependency) => {
-                setSelectedDependency(dependency);
-                setIsDependencyDetailOpen(true);
-              }}
-              onArtifactMentionClick={(artifact) => {
-                // 可以在这里添加 artifact 点击处理，比如打开详情或跳转
-                console.log("Artifact mentioned:", artifact);
-              }}
-            />
-          </div>
-
-          {/* 輸入框 */}
-          <ChatInput
-            value={inputValue}
-            onChange={setInputValue}
-            onSend={handleSendMessage}
-            isLoading={isLoading}
-            dependencies={project.dependencies || []}
+          <ArtifactsSidebarContent
             artifacts={artifacts}
-            onInsertMention={handleInsertMention}
-            onInsertArtifactMention={handleInsertArtifactMention}
+            showCloseButton={false}
+            onLink={handleLinkArtifact}
+            onDelete={handleDeleteArtifact}
           />
         </div>
       </div>
@@ -534,5 +533,5 @@ function ChatPage() {
   );
 }
 
-export default ChatPage;
+export default ProjectPage;
 

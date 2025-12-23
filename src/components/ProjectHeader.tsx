@@ -3,19 +3,19 @@ import { ArrowLeftIcon } from "lucide-react";
 import type { Project, Chat } from "../types/project";
 import Breadcrumb from "./Breadcrumb";
 
-interface ChatHeaderProps {
+interface ProjectHeaderProps {
   project: Project;
   chat: Chat;
   projectId: string;
   onBack: () => void;
 }
 
-export const ChatHeader = ({
+export const ProjectHeader = ({
   project,
   chat,
   projectId,
   onBack,
-}: ChatHeaderProps) => {
+}: ProjectHeaderProps) => {
   const breadcrumbItems = [
     { title: "Project Management", path: "/projects" },
     { title: project.name, path: `/projects/${projectId}` },
