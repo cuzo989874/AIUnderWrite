@@ -46,7 +46,7 @@ export const DependencyCard = ({
           <div
             style={{
               display: "flex",
-              alignItems: "center",
+              alignItems: "flex-start",
               gap: "8px",
               marginBottom: "8px",
               minWidth: 0,
@@ -64,9 +64,7 @@ export const DependencyCard = ({
                 margin: 0,
                 flex: 1,
                 minWidth: 0,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                whiteSpace: "wrap",
               }}
             >
               {dependency.name}
@@ -85,9 +83,6 @@ export const DependencyCard = ({
               {dependency.type === "file" ? "檔案" : "純文字"}
             </span>
           </div>
-          <p style={{ color: "#666", fontSize: "12px", margin: 0 }}>
-            Created: {new Date(dependency.createdAt).toLocaleString()}
-          </p>
         </div>
         <div
           style={{
@@ -95,7 +90,6 @@ export const DependencyCard = ({
             gap: "8px",
             alignItems: "center",
             flexShrink: 0,
-            marginTop: 8,
             alignSelf: "flex-end",
           }}
         >
