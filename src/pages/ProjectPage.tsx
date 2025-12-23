@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { message, Spin, Button } from "antd";
+import { message, Spin } from "antd";
 import type { Project, Chat, ChatMessage, Dependency, Artifact } from "../types/project";
 import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
 import { ProjectHeader } from "../components/ProjectHeader";
@@ -23,6 +23,7 @@ import {
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
 import { Sidebar } from "../components/Sidebar";
 import type { SidebarId } from "../components/Sidebar";
+import { Workspace } from "../components/Workspace";
 
 function ProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -35,6 +36,9 @@ function ProjectPage() {
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
+  const [workspaceItems, setWorkspaceItems] = useState<
+    Array<{ type: "dependency"; data: Dependency } | { type: "artifact"; data: Artifact }>
+  >([]);
 
   useEffect(() => {
     if (!projectId) {
@@ -227,6 +231,50 @@ function ProjectPage() {
     }
   };
 
+  const handleOpenDependencyInWorkspace = (dependency: Dependency) => {
+    // 检查是否已经打开
+    const existingIndex = workspaceItems.findIndex(
+      (item) => item.type === "dependency" && item.data.id === dependency.id
+    );
+    if (existingIndex === -1) {
+      // 新项目，添加到 workspace
+      setWorkspaceItems((prev) => [...prev, { type: "dependency", data: dependency }]);
+    } else {
+      // 已存在的项目，触发重新渲染以切换到该项目
+      // 通过临时移除再添加来触发 useEffect
+      setWorkspaceItems((prev) => {
+        const newItems = [...prev];
+        const item = newItems.splice(existingIndex, 1)[0];
+        newItems.push(item);
+        return newItems;
+      });
+    }
+  };
+
+  const handleOpenArtifactInWorkspace = (artifact: Artifact) => {
+    // 检查是否已经打开
+    const existingIndex = workspaceItems.findIndex(
+      (item) => item.type === "artifact" && item.data.id === artifact.id
+    );
+    if (existingIndex === -1) {
+      // 新项目，添加到 workspace
+      setWorkspaceItems((prev) => [...prev, { type: "artifact", data: artifact }]);
+    } else {
+      // 已存在的项目，触发重新渲染以切换到该项目
+      // 通过临时移除再添加来触发 useEffect
+      setWorkspaceItems((prev) => {
+        const newItems = [...prev];
+        const item = newItems.splice(existingIndex, 1)[0];
+        newItems.push(item);
+        return newItems;
+      });
+    }
+  };
+
+  const handleCloseWorkspaceItem = (itemId: string) => {
+    setWorkspaceItems((prev) => prev.filter((item) => item.data.id !== itemId));
+  };
+
   const handleSendMessage = async () => {
     if (!inputValue.trim() || !chat || isLoading) return;
 
@@ -370,6 +418,7 @@ function ProjectPage() {
                 setProject(updatedProject);
               }}
               onLink={handleLinkDependency}
+              onClick={handleOpenDependencyInWorkspace}
               onToggle={(id) => {
                 setOpenSidebars((prev) => {
                   const next = new Set(prev);
@@ -498,7 +547,7 @@ function ProjectPage() {
           </ChatSidebarWrapper>
         )}
 
-        {/* Main Content - Artifacts */}
+        {/* Main Content - Workspace + Artifacts */}
         <div
           style={{
             flex: 1,
@@ -510,12 +559,40 @@ function ProjectPage() {
             overflow: "hidden",
           }}
         >
-          <ArtifactsSidebarContent
-            artifacts={artifacts}
-            showCloseButton={false}
-            onLink={handleLinkArtifact}
-            onDelete={handleDeleteArtifact}
-          />
+          {/* Workspace - 上方 */}
+          {workspaceItems.length > 0 && (
+            <div
+              style={{
+                height: "50%",
+                minHeight: "300px",
+                borderBottom: "1px solid #e0e0e0",
+                overflow: "hidden",
+              }}
+            >
+              <Workspace
+                items={workspaceItems}
+                onClose={handleCloseWorkspaceItem}
+              />
+            </div>
+          )}
+
+          {/* Artifacts - 下方 */}
+          <div
+            style={{
+              flex: workspaceItems.length > 0 ? 1 : 1,
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+            }}
+          >
+            <ArtifactsSidebarContent
+              artifacts={artifacts}
+              showCloseButton={false}
+              onLink={handleLinkArtifact}
+              onDelete={handleDeleteArtifact}
+              onClick={handleOpenArtifactInWorkspace}
+            />
+          </div>
         </div>
       </div>
 
