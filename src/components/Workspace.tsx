@@ -101,7 +101,7 @@ export const Workspace = ({ items, onClose }: WorkspaceProps) => {
         <div
           style={{
             minHeight: "100%",
-            padding: "16px",
+            padding: "0 16px",
           }}
         >
           <div style={{ marginBottom: "16px" }}>
@@ -266,7 +266,6 @@ export const Workspace = ({ items, onClose }: WorkspaceProps) => {
         onChange={setActiveKey}
         onEdit={handleTabEdit}
         hideAdd
-        destroyInactiveTabPane={true}
         style={{
           flex: 1,
           display: "flex",
