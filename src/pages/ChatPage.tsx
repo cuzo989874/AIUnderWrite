@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { message, Spin } from "antd";
 import type { Project, Chat, ChatMessage, Dependency } from "../types/project";
@@ -6,8 +6,14 @@ import { generateAISummary, generateMockAIResponse } from "../utils/aiUtils";
 import { ChatHeader } from "../components/ChatHeader";
 import { MessageList } from "../components/MessageList";
 import { ChatInput } from "../components/ChatInput";
-import { DependencySidebar } from "../components/DependencySidebar";
+import {
+  DependencySidebar,
+  DependencySidebarWrapper,
+  dependencySidebarConfig,
+} from "../components/DependencySidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
+import { Sidebar } from "../components/Sidebar";
+import type { SidebarId } from "../components/Sidebar";
 
 function ChatPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -16,7 +22,7 @@ function ChatPage() {
   const [chat, setChat] = useState<Chat | null>(null);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isDependencySidebarOpen, setIsDependencySidebarOpen] = useState(true);
+  const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies"]));
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
 
@@ -198,6 +204,51 @@ function ChatPage() {
     }, 1500);
   };
 
+  // 计算 sidebar 总宽度
+  const sidebarOffset = useMemo(() => {
+    let offset = 48; // Icon bar width
+    if (openSidebars.has("dependencies")) {
+      offset += dependencySidebarConfig.width;
+    }
+    // 未来可以添加其他 sidebar 的宽度计算
+    return offset;
+  }, [openSidebars]);
+
+  // Sidebar items 配置
+  const sidebarItems = useMemo(() => {
+    if (!project) return [];
+    
+    return [
+      {
+        ...dependencySidebarConfig,
+        content: ({ offset, width, zIndex }: { offset: number; width: number; zIndex: number }) => (
+          <DependencySidebarWrapper offset={offset} width={width} zIndex={zIndex}>
+            <DependencySidebar
+              project={project}
+              projectId={projectId!}
+              onUpdate={(updatedProject) => {
+                setProject(updatedProject);
+              }}
+              onLink={handleLinkDependency}
+              onToggle={(id) => {
+                setOpenSidebars((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(id)) {
+                    next.delete(id);
+                  } else {
+                    next.add(id);
+                  }
+                  return next;
+                });
+              }}
+            />
+          </DependencySidebarWrapper>
+        ),
+      },
+      // 未来可以添加更多 sidebar items
+    ];
+  }, [project, projectId]);
+
   if (!project || !chat) {
     return (
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
@@ -205,8 +256,6 @@ function ChatPage() {
       </div>
     );
   }
-
-  const sidebarOffset = isDependencySidebarOpen ? 400 : 48;
 
   return (
     <div
@@ -232,17 +281,22 @@ function ChatPage() {
           overflow: "hidden",
         }}
       >
-        {/* Dependencies Sidebar */}
-        {project && (
-          <DependencySidebar
-            isOpen={isDependencySidebarOpen}
-            onToggle={() => setIsDependencySidebarOpen(!isDependencySidebarOpen)}
-            project={project}
-            projectId={projectId!}
-            onUpdate={(updatedProject) => {
-              setProject(updatedProject);
+        {/* Sidebar */}
+        {project && sidebarItems.length > 0 && (
+          <Sidebar
+            items={sidebarItems}
+            openSidebars={openSidebars}
+            onToggle={(id) => {
+              setOpenSidebars((prev) => {
+                const next = new Set(prev);
+                if (next.has(id)) {
+                  next.delete(id);
+                } else {
+                  next.add(id);
+                }
+                return next;
+              });
             }}
-            onLink={handleLinkDependency}
           />
         )}
 
