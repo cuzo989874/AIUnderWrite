@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Button, Input, Select, Space } from "antd";
+import { Button, Input } from "antd";
 import { CloseOutlined, SearchOutlined } from "@ant-design/icons";
 import type { Artifact } from "../types/project";
 import { ArtifactCard } from "./ArtifactCard";
@@ -54,7 +54,9 @@ export const ArtifactsSidebarContent = ({
       if (selectedTags.length > 0) {
         const hasSelectedTag =
           artifact.tags &&
-          selectedTags.some((selectedTag) => artifact.tags!.includes(selectedTag));
+          selectedTags.some((selectedTag) =>
+            artifact.tags!.includes(selectedTag)
+          );
         if (!hasSelectedTag) return false;
       }
 
@@ -92,61 +94,66 @@ export const ArtifactsSidebarContent = ({
           <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>
             Artifacts ({filteredArtifacts.length}/{artifacts.length})
           </h3>
-          {showCloseButton && onClose && (
-            <Button
-              type="text"
-              icon={<CloseOutlined />}
-              onClick={onClose}
-              style={{
-                width: "28px",
-                height: "28px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 0,
-              }}
-              title="Close"
-            />
-          )}
-        </div>
-
-        {/* Search and Tag Filter - Side by Side */}
-        <div
-          style={{
-            display: "flex",
-            gap: "8px",
-            alignItems: "flex-start",
-          }}
-        >
-          {/* Search Input */}
-          <Input
-            placeholder="搜尋..."
-            prefix={<SearchOutlined style={{ fontSize: "12px" }} />}
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
-            allowClear
-            size="small"
-            style={{ flex: 1, fontSize: "12px" }}
-          />
-
-          {/* Tag Filter */}
-          {allTags.length > 0 && (
-            <Select
-              mode="multiple"
-              placeholder="標籤"
-              value={selectedTags}
-              onChange={setSelectedTags}
-              options={allTags.map((tag) => ({ label: tag, value: tag }))}
-              size="small"
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            {/* Tag Filter Buttons */}
+            <div style={{ display: "flex", gap: "4px" }}>
+              {allTags.map((tag) => (
+                <Button
+                  key={tag}
+                  size="small"
+                  type={selectedTags.includes(tag) ? "primary" : "default"}
+                  style={{
+                    fontSize: "12px",
+                    padding: "0 8px",
+                    borderRadius: "12px",
+                    height: "22px",
+                    lineHeight: "20px"
+                  }}
+                  onClick={() => {
+                    if (selectedTags.includes(tag)) {
+                      setSelectedTags(selectedTags.filter((t) => t !== tag));
+                    } else {
+                      setSelectedTags([...selectedTags, tag]);
+                    }
+                  }}
+                >
+                  {tag}
+                </Button>
+              )).reverse()}
+            </div>
+            <Input
+              placeholder="搜尋..."
+              prefix={<SearchOutlined style={{ fontSize: "12px" }} />}
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
               allowClear
-              maxTagCount={1}
-              style={{ 
-                width: "120px",
-                fontSize: "12px",
-              }}
-              popupMatchSelectWidth={false}
+              size="small"
+              style={{ flex: 1, fontSize: "12px", maxWidth: 200 }}
             />
-          )}
+            {showCloseButton && onClose && (
+              <Button
+                type="text"
+                icon={<CloseOutlined />}
+                onClick={onClose}
+                style={{
+                  width: "28px",
+                  height: "28px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: 0,
+                }}
+                title="Close"
+              />
+            )}
+          </div>
         </div>
       </div>
 
@@ -204,4 +211,3 @@ export const ArtifactsSidebarContent = ({
     </div>
   );
 };
-

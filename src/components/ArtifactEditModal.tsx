@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Modal, Button, Input, Tag, Space, message } from "antd";
-import { PlusOutlined, CloseOutlined } from "@ant-design/icons";
+import { PlusOutlined } from "@ant-design/icons";
 import type { Artifact } from "../types/project";
 
 interface ArtifactEditModalProps {
