@@ -1,184 +1,121 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Menu, Layout } from '@lobehub/ui';
-import { Home, Folder, MessageSquare } from 'lucide-react';
-import type { MenuProps } from '@lobehub/ui';
-import type { Project, Chat } from '../types/project';
+import { useState, ReactNode } from "react";
+import { Button } from "antd";
 
-function Sidebar() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [recentChats, setRecentChats] = useState<Array<{ chat: Chat; projectId: string; projectName: string }>>([]);
+export type SidebarId = "dependencies" | string;
 
-  useEffect(() => {
-    // 從 localStorage 載入所有專案並獲取最近三筆對話
-    const projects: Project[] = JSON.parse(localStorage.getItem('projects') || '[]');
-    const allChats: Array<{ chat: Chat; projectId: string; projectName: string }> = [];
+interface SidebarItem {
+  id: SidebarId;
+  icon: ReactNode;
+  title: string;
+  content: ReactNode | ((props: { offset: number; width: number; zIndex: number }) => ReactNode);
+  width?: number;
+}
 
-    projects.forEach((project) => {
-      // 每個項目只有一個 chat
-      if (project.chat) {
-        allChats.push({
-          chat: project.chat,
-          projectId: project.id,
-          projectName: project.name,
-        });
-      }
-    });
+interface SidebarProps {
+  items: SidebarItem[];
+  defaultOpen?: SidebarId[];
+  openSidebars?: Set<SidebarId>;
+  onToggle?: (id: SidebarId) => void;
+}
 
-    // 按更新時間排序，取最近三筆
-    const sortedChats = allChats.sort(
-      (a, b) => new Date(b.chat.updatedAt).getTime() - new Date(a.chat.updatedAt).getTime()
-    );
-    setRecentChats(sortedChats.slice(0, 3));
-  }, [location.pathname]); // 當路徑變化時重新載入
+export const Sidebar = ({
+  items,
+  defaultOpen = [],
+  openSidebars: controlledOpenSidebars,
+  onToggle: controlledOnToggle,
+}: SidebarProps) => {
+  const [internalOpenSidebars, setInternalOpenSidebars] = useState<Set<SidebarId>>(
+    new Set(defaultOpen)
+  );
 
-  const menuItems: MenuProps['items'] = [
-    {
-      key: '/',
-      icon: Home,
-      label: '首頁',
-    },
-    {
-      key: '/projects',
-      icon: Folder,
-      label: 'Project Management',
-    },
-  ];
+  // 使用受控或非受控模式
+  const openSidebars = controlledOpenSidebars ?? internalOpenSidebars;
+  const isControlled = controlledOpenSidebars !== undefined;
 
-  const handleMenuClick: MenuProps['onClick'] = (e) => {
-    navigate(e.key);
+  const toggleSidebar = (id: SidebarId) => {
+    if (isControlled) {
+      controlledOnToggle?.(id);
+    } else {
+      setInternalOpenSidebars((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
+        return next;
+      });
+    }
   };
 
-  const handleChatClick = (projectId: string) => {
-    // 每個項目只有一個 chat，直接導航到項目的 chat 頁面
-    navigate(`/projects/${projectId}/chat`);
+  // 计算已打开的 sidebar 总宽度
+  const getSidebarOffset = (index: number): number => {
+    let offset = 48; // Icon bar width
+    for (let i = 0; i < index; i++) {
+      if (openSidebars.has(items[i].id)) {
+        offset += items[i].width || 400;
+      }
+    }
+    return offset;
   };
 
   return (
-    <Layout.Sidebar
-      style={{
-        overflow: 'auto',
-        height: '100vh',
-        position: 'fixed',
-        left: 0,
-        top: 0,
-        bottom: 0,
-        width: 240,
-      }}
-    >
+    <>
+      {/* Icon Bar - 常驻显示 */}
       <div
         style={{
-          height: '64px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'var(--text)',
-          fontSize: '18px',
-          fontWeight: 'bold',
-          borderBottom: '1px solid var(--border)',
+          position: "absolute",
+          left: 0,
+          inset: "0 auto",
+          width: "48px",
+          backgroundColor: "white",
+          borderRight: "1px solid rgb(224, 224, 224)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          paddingTop: "16px",
+          zIndex: 100,
         }}
       >
-        AIUnderwrite
-      </div>
-      <Menu
-        mode="inline"
-        selectedKeys={[location.pathname]}
-        items={menuItems}
-        onClick={handleMenuClick}
-        style={{ borderRight: 0 }}
-      />
-      
-      {/* 最近對話 */}
-      {recentChats.length > 0 && (
-        <div
-          style={{
-            borderTop: '1px solid var(--border)',
-            padding: '16px',
-            marginTop: '8px',
-          }}
-        >
-          <div
+        {items.map((item) => (
+          <Button
+            key={item.id}
+            type={openSidebars.has(item.id) ? "primary" : "text"}
+            icon={item.icon}
+            onClick={() => toggleSidebar(item.id)}
             style={{
-              fontSize: '12px',
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
-              marginBottom: '12px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
+              width: "40px",
+              height: "40px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginBottom: "8px",
             }}
-          >
-            最近對話
+            title={item.title}
+          />
+        ))}
+      </div>
+
+      {/* Sidebar Contents - 根据打开状态显示 */}
+      {items.map((item, index) => {
+        if (!openSidebars.has(item.id)) return null;
+
+        const offset = getSidebarOffset(index);
+        const width = item.width || 400;
+        const zIndex = 100 - index;
+
+        // 如果 content 是函数，传递位置信息；否则直接渲染
+        const content =
+          typeof item.content === "function"
+            ? item.content({ offset, width, zIndex })
+            : item.content;
+
+        return (
+          <div key={item.id}>
+            {content}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {recentChats.map(({ chat, projectId, projectName }) => (
-              <div
-                key={chat.id}
-                onClick={() => handleChatClick(projectId)}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  backgroundColor: location.pathname.includes(`/projects/${projectId}/chat`)
-                    ? 'var(--bg-hover)'
-                    : 'transparent',
-                  transition: 'background-color 0.2s',
-                  border: '1px solid transparent',
-                }}
-                onMouseEnter={(e) => {
-                  if (!location.pathname.includes(`/projects/${projectId}/chat`)) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!location.pathname.includes(`/projects/${projectId}/chat`)) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    marginBottom: '4px',
-                  }}
-                >
-                  <MessageSquare size={14} style={{ color: 'var(--text-secondary)' }} />
-                  <div
-                    style={{
-                      fontSize: '13px',
-                      fontWeight: 500,
-                      color: 'var(--text)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      flex: 1,
-                    }}
-                  >
-                    {chat.title}
-                  </div>
-                </div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    color: 'var(--text-tertiary)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    marginLeft: '22px',
-                  }}
-                >
-                  {projectName}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </Layout.Sidebar>
+        );
+      })}
+    </>
   );
-}
-
-export default Sidebar;
-
+};
