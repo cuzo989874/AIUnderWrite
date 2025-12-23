@@ -15,12 +15,14 @@ interface ArtifactCardProps {
   artifact: Artifact;
   onLink?: (artifact: Artifact) => void;
   onDelete?: (artifactId: string) => void;
+  onClick?: (artifact: Artifact) => void;
 }
 
 export const ArtifactCard = ({
   artifact,
   onLink,
   onDelete,
+  onClick,
 }: ArtifactCardProps) => {
   const getStatusIcon = (status: Artifact["status"]) => {
     switch (status) {
@@ -81,6 +83,12 @@ export const ArtifactCard = ({
     }
   };
 
+  const handleCardClick = () => {
+    if (onClick) {
+      onClick(artifact);
+    }
+  };
+
   return (
     <div
       style={{
@@ -88,7 +96,9 @@ export const ArtifactCard = ({
         borderRadius: "8px",
         padding: "16px",
         backgroundColor: "#fafafa",
+        cursor: onClick ? "pointer" : "default",
       }}
+      onClick={handleCardClick}
     >
       <div
         style={{
@@ -132,26 +142,6 @@ export const ArtifactCard = ({
           }}
         >
           {artifact.error}
-        </div>
-      )}
-
-      {artifact.status === "completed" && artifact.content && (
-        <div
-          style={{
-            marginTop: "8px",
-            padding: "8px",
-            backgroundColor: "white",
-            border: "1px solid #e0e0e0",
-            borderRadius: "4px",
-            fontSize: "12px",
-            maxHeight: "200px",
-            overflow: "auto",
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-          }}
-        >
-          {artifact.content.substring(0, 500)}
-          {artifact.content.length > 500 && "..."}
         </div>
       )}
 

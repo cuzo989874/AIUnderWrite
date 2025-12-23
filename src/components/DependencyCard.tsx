@@ -10,17 +10,31 @@ interface DependencyCardProps {
   dependency: Dependency;
   onDelete: (dependencyId: string) => void;
   onLink?: (dependency: Dependency) => void;
+  onClick?: (dependency: Dependency) => void;
 }
 
 export const DependencyCard = ({
   dependency,
   onDelete,
   onLink,
+  onClick,
 }: DependencyCardProps) => {
-  const handleLinkClick = () => {
+  const handleLinkClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (onLink) {
       onLink(dependency);
     }
+  };
+
+  const handleCardClick = () => {
+    if (onClick) {
+      onClick(dependency);
+    }
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDelete(dependency.id);
   };
 
   return (
@@ -30,7 +44,9 @@ export const DependencyCard = ({
         borderRadius: "8px",
         padding: "8px 16px",
         backgroundColor: "#fafafa",
+        cursor: onClick ? "pointer" : "default",
       }}
+      onClick={handleCardClick}
     >
       <div
         style={{
@@ -107,7 +123,7 @@ export const DependencyCard = ({
             type="text"
             danger
             size="small"
-            onClick={() => onDelete(dependency.id)}
+            onClick={handleDeleteClick}
           >
             <TrashIcon size={16} />
           </Button>
