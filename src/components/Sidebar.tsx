@@ -16,7 +16,6 @@ interface SidebarProps {
   defaultOpen?: SidebarId[];
   openSidebars?: Set<SidebarId>;
   onToggle?: (id: SidebarId) => void;
-  rightSidebarItems?: SidebarItem[];
 }
 
 export const Sidebar = ({
@@ -24,7 +23,6 @@ export const Sidebar = ({
   defaultOpen = [],
   openSidebars: controlledOpenSidebars,
   onToggle: controlledOnToggle,
-  rightSidebarItems = [],
 }: SidebarProps) => {
   const [internalOpenSidebars, setInternalOpenSidebars] = useState<Set<SidebarId>>(
     new Set(defaultOpen)
@@ -63,41 +61,6 @@ export const Sidebar = ({
 
   return (
     <>
-      {/* Icon Bar - 常驻显示 */}
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          inset: "0 auto",
-          width: "48px",
-          backgroundColor: "white",
-          borderRight: "1px solid rgb(224, 224, 224)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          paddingTop: "16px",
-          zIndex: 100,
-        }}
-      >
-        {items.map((item) => (
-          <Button
-            key={item.id}
-            type={openSidebars.has(item.id) ? "primary" : "text"}
-            icon={item.icon}
-            onClick={() => toggleSidebar(item.id)}
-            style={{
-              width: "40px",
-              height: "40px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: "8px",
-            }}
-            title={item.title}
-          />
-        ))}
-      </div>
-
       {/* Sidebar Contents - 根据打开状态显示 */}
       {items.map((item, index) => {
         if (!openSidebars.has(item.id)) return null;
@@ -136,7 +99,7 @@ export const Sidebar = ({
         }}
       >
         {/* Right Sidebar Items */}
-        {rightSidebarItems.map((item) => (
+        {items.map((item) => (
           <Button
             key={item.id}
             type={openSidebars.has(item.id) ? "primary" : "text"}

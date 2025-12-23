@@ -467,19 +467,6 @@ function ProjectPage() {
           </DependencySidebarWrapper>
         ),
       },
-      // 未来可以添加更多 sidebar items
-    ];
-  }, [project, projectId]);
-
-  // Right Sidebar items 配置（右侧 sidebar）
-  const rightSidebarItems = useMemo(() => {
-    if (!project || !chat) return [];
-    
-    return [
-      {
-        ...dependencySidebarConfig,
-        content: () => null, // 内容在 ProjectPage 中单独渲染
-      },
       {
         ...artifactsSidebarConfig,
         content: () => null, // 内容在 ProjectPage 中单独渲染
@@ -488,8 +475,10 @@ function ProjectPage() {
         ...chatSidebarConfig,
         content: () => null, // 内容在 ProjectPage 中单独渲染
       },
+      // 未来可以添加更多 sidebar items
     ];
-  }, [project, chat]);
+  }, [project, projectId]);
+
 
   if (!project || !chat) {
     return (
@@ -527,7 +516,6 @@ function ProjectPage() {
         {project && sidebarItems.length > 0 && (
           <Sidebar
             items={sidebarItems}
-            rightSidebarItems={rightSidebarItems}
             openSidebars={openSidebars}
             onToggle={(id) => {
               setOpenSidebars((prev) => {
