@@ -77,7 +77,6 @@ export const DependencySidebar = ({
     <>
       <DependencySidebarContent
         dependencies={dependencies}
-        projectId={projectId}
         onClose={handleClose}
         onAddText={handleAddText}
         onFileUpload={handleFileUpload}

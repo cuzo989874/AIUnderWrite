@@ -402,7 +402,6 @@ function ProjectPage() {
                 <DependencyCard
                   key={dependency.id}
                   dependency={dependency}
-                  projectId={projectId!}
                   onDelete={handleDeleteDependency}
                 />
               ))}

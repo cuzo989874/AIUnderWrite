@@ -12,7 +12,6 @@ import { useRef } from "react";
 
 interface DependencySidebarContentProps {
   dependencies: Dependency[];
-  projectId: string;
   onClose: () => void;
   onAddText: () => void;
   onFileUpload: UploadProps["onChange"];
@@ -24,7 +23,6 @@ interface DependencySidebarContentProps {
 
 export const DependencySidebarContent = ({
   dependencies,
-  projectId,
   onClose,
   onAddText,
   onFileUpload,
@@ -148,7 +146,6 @@ export const DependencySidebarContent = ({
                 <DependencyCard
                   key={dependency.id}
                   dependency={dependency}
-                  projectId={projectId}
                   onDelete={onDelete}
                   onLink={onLink}
                 />

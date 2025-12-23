@@ -1,37 +1,22 @@
 import { Button } from "@lobehub/ui";
 import {
   FileTextOutlined,
-  TranslationOutlined,
   LinkOutlined,
 } from "@ant-design/icons";
 import { TrashIcon } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
 import type { Dependency } from "../types/project";
 
 interface DependencyCardProps {
   dependency: Dependency;
-  projectId: string;
   onDelete: (dependencyId: string) => void;
   onLink?: (dependency: Dependency) => void;
 }
 
 export const DependencyCard = ({
   dependency,
-  projectId,
   onDelete,
   onLink,
 }: DependencyCardProps) => {
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const handleTranslateClick = () => {
-    // 如果当前在 chat 页面，不使用 replace，以便返回时可以回到 chat 页面
-    const isFromChat = location.pathname.includes("/chat");
-    navigate(`/projects/${projectId}/dependencies/${dependency.id}/translate`, {
-      replace: !isFromChat,
-    });
-  };
-
   const handleLinkClick = () => {
     if (onLink) {
       onLink(dependency);
@@ -124,14 +109,6 @@ export const DependencyCard = ({
               Link
             </Button>
           )}
-          <Button
-            type="text"
-            size="small"
-            icon={<TranslationOutlined />}
-            onClick={handleTranslateClick}
-          >
-            翻譯
-          </Button>
           <Button
             type="text"
             danger
