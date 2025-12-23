@@ -6,7 +6,6 @@ import {
   ExclamationCircleOutlined,
   DownloadOutlined,
   LinkOutlined,
-  DeleteOutlined,
   EditOutlined,
 } from "@ant-design/icons";
 import { TrashIcon } from "lucide-react";
@@ -178,7 +177,7 @@ export const ArtifactCard = ({
 
       <div
         style={{
-          marginTop: "12px",
+          marginTop: "8px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",

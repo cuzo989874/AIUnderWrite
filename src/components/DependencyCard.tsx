@@ -55,7 +55,6 @@ export const DependencyCard = ({
           alignItems: "flex-start",
           flexDirection: "column",
           gap: "8px",
-          marginBottom: "8px",
         }}
       >
         <div style={{ flex: 1, maxWidth: "100%", minWidth: 0, marginTop: 6 }}>
@@ -129,8 +128,6 @@ export const DependencyCard = ({
           </Button>
         </div>
       </div>
-
-      {/* <DependencySummary dependency={dependency} /> */}
     </div>
   );
 };

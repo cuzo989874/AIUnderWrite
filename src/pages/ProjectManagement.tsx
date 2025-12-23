@@ -4,7 +4,7 @@ import { Button } from "@lobehub/ui";
 
 import { Divider } from "antd";
 
-import { EditIcon, EyeIcon, PlusIcon, TrashIcon } from "lucide-react";
+import { EditIcon, PlusIcon, TrashIcon } from "lucide-react";
 
 interface Project {
   id: string;

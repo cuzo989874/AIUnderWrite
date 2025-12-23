@@ -135,5 +135,5 @@ export const dependencySidebarConfig = {
   id: "dependencies" as SidebarId,
   icon: <FileTextOutlined />,
   title: "Dependencies",
-  width: 280,
+  width: 400,
 };
