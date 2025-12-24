@@ -58,11 +58,14 @@ export const ArtifactCard = ({
     // 根据类型确定文件扩展名
     let extension = ".txt";
     let mimeType = "text/plain";
-    
+
     if (artifact.type === "code") {
       extension = ".js";
       mimeType = "text/javascript";
-    } else if (artifact.name.includes(".md") || artifact.content.startsWith("#")) {
+    } else if (
+      artifact.name.includes(".md") ||
+      artifact.content.startsWith("#")
+    ) {
       extension = ".md";
       mimeType = "text/markdown";
     }
@@ -198,18 +201,6 @@ export const ArtifactCard = ({
             alignItems: "center",
           }}
         >
-          {onEdit && (
-            <Button
-              type="text"
-              size="small"
-              icon={<EditOutlined />}
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(artifact);
-              }}
-              title="編輯"
-            />
-          )}
           {onLink && (
             <Button
               type="text"
@@ -221,6 +212,20 @@ export const ArtifactCard = ({
               }}
             >
               Link
+            </Button>
+          )}
+          {onEdit && (
+            <Button
+              type="text"
+              size="small"
+              icon={<EditOutlined />}
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(artifact);
+              }}
+              title="編輯"
+            >
+              Edit
             </Button>
           )}
           {artifact.status === "completed" && artifact.content && (
@@ -254,4 +259,3 @@ export const ArtifactCard = ({
     </div>
   );
 };
-
