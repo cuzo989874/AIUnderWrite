@@ -23,6 +23,7 @@ import {
   artifactsSidebarConfig,
 } from "../components/ArtifactsSidebar";
 import { DependencyDetailModal } from "../components/DependencyDetailModal";
+import { DependencyEditModal } from "../components/DependencyEditModal";
 import { ArtifactEditModal } from "../components/ArtifactEditModal";
 import { Sidebar } from "../components/Sidebar";
 import type { SidebarId } from "../components/Sidebar";
@@ -38,6 +39,7 @@ function ProjectPage() {
   const [openSidebars, setOpenSidebars] = useState<Set<SidebarId>>(new Set(["dependencies", "chat", "artifacts"]));
   const [selectedDependency, setSelectedDependency] = useState<Dependency | null>(null);
   const [isDependencyDetailOpen, setIsDependencyDetailOpen] = useState(false);
+  const [isDependencyEditOpen, setIsDependencyEditOpen] = useState(false);
   const [selectedArtifact, setSelectedArtifact] = useState<Artifact | null>(null);
   const [isArtifactEditOpen, setIsArtifactEditOpen] = useState(false);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
@@ -423,6 +425,29 @@ function ProjectPage() {
     saveArtifacts(updatedArtifacts);
   };
 
+  // 编辑 dependency
+  const handleEditDependency = (dependency: Dependency) => {
+    setSelectedDependency(dependency);
+    setIsDependencyEditOpen(true);
+  };
+
+  // 保存编辑后的 dependency
+  const handleSaveDependency = (updatedDependency: Dependency) => {
+    if (!project) return;
+
+    const updatedDependencies = (project.dependencies || []).map((d) =>
+      d.id === updatedDependency.id ? updatedDependency : d
+    );
+
+    const projects = JSON.parse(localStorage.getItem("projects") || "[]");
+    const projectIndex = projects.findIndex((p: Project) => p.id === projectId);
+    if (projectIndex !== -1) {
+      projects[projectIndex].dependencies = updatedDependencies;
+      localStorage.setItem("projects", JSON.stringify(projects));
+      setProject({ ...project, dependencies: updatedDependencies });
+    }
+  };
+
   // 当 artifacts 变化时自动保存（仅在 project 加载后）
   useEffect(() => {
     if (project && projectId) {
@@ -452,6 +477,7 @@ function ProjectPage() {
               }}
               onLink={handleLinkDependency}
               onClick={handleOpenDependencyInWorkspace}
+              onEdit={handleEditDependency}
               onToggle={(id) => {
                 setOpenSidebars((prev) => {
                   const next = new Set(prev);
@@ -633,6 +659,17 @@ function ProjectPage() {
           setIsDependencyDetailOpen(false);
           setSelectedDependency(null);
         }}
+      />
+
+      {/* Dependency Edit Modal */}
+      <DependencyEditModal
+        open={isDependencyEditOpen}
+        dependency={selectedDependency}
+        onClose={() => {
+          setIsDependencyEditOpen(false);
+          setSelectedDependency(null);
+        }}
+        onSave={handleSaveDependency}
       />
 
       {/* Artifact Edit Modal */}

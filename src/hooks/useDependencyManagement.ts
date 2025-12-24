@@ -44,6 +44,7 @@ export const useDependencyManagement = ({
       content: markdown,
       createdAt: new Date().toISOString(),
       isGeneratingSummary: true,
+      featureTags: [],
     };
 
     const updatedDependencies = [...dependencies, newDependency];
@@ -100,6 +101,7 @@ export const useDependencyManagement = ({
             file: file,
             createdAt: new Date().toISOString(),
             isGeneratingSummary: true,
+            featureTags: [],
           };
           newDependencies.push(newDependency);
           newDependencyIds.push(file.uid);
@@ -157,11 +159,20 @@ export const useDependencyManagement = ({
     message.success("Dependency 已刪除");
   };
 
+  const updateDependency = (updatedDependency: Dependency) => {
+    const updatedDependencies = dependencies.map((d) =>
+      d.id === updatedDependency.id ? updatedDependency : d
+    );
+    setDependencies(updatedDependencies);
+    saveProject(updatedDependencies);
+  };
+
   return {
     dependencies,
     addTextDependency,
     handleFileUpload,
     deleteDependency,
+    updateDependency,
   };
 };
 
