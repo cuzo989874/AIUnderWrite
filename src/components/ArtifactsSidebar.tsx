@@ -6,18 +6,18 @@ import type { SidebarId } from "./Sidebar";
 export const artifactsSidebarConfig = {
   id: "artifacts" as SidebarId,
   icon: <FileTextOutlined />,
-  title: "Artifacts",
+  title: "產出資產",
   width: 400,
 };
 
 // Mock 数据：XX公司授信报告
 export const mockCreditReport: Artifact = {
   id: "artifact-credit-report-001",
-  name: "XX公司授信報告",
+  name: "XX公司Credit Memo",
   type: "text",
   status: "completed",
-  tags: ["授信報告"],
-  content: `# XX公司授信報告
+  tags: ["Credit Memo"],
+  content: `# XX公司Credit Memo
 
 ## 目錄
 

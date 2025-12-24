@@ -402,7 +402,7 @@ function ProjectPage() {
   const handleDeleteArtifact = (artifactId: string) => {
     // 不允许删除 mockCreditReport
     if (artifactId === mockCreditReport.id) {
-      message.warning("無法刪除預設的授信報告");
+      message.warning("無法刪除預設的Credit Memo");
       return;
     }
 
@@ -639,7 +639,14 @@ function ProjectPage() {
             >
               <ArtifactsSidebarContent
                 artifacts={artifacts}
-                showCloseButton={false}
+                showCloseButton={true}
+                onClose={() => {
+                  setOpenSidebars((prev) => {
+                    const next = new Set(prev);
+                    next.delete("artifacts");
+                    return next;
+                  });
+                }}
                 onLink={handleLinkArtifact}
                 onDelete={handleDeleteArtifact}
                 onClick={handleOpenArtifactInWorkspace}

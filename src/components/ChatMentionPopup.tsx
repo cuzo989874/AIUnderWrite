@@ -120,7 +120,7 @@ export const ChatMentionPopup = ({
   };
 
   const getTypeLabel = (type: "dependency" | "artifact") => {
-    return type === "dependency" ? "Dependencies" : "Artifacts";
+    return type === "dependency" ? "參考文件" : "產出資產";
   };
 
   return (

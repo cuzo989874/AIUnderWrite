@@ -92,7 +92,7 @@ export const ArtifactsSidebarContent = ({
           }}
         >
           <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>
-            Artifacts ({filteredArtifacts.length}/{artifacts.length})
+            產出資產 ({filteredArtifacts.length}/{artifacts.length})
           </h3>
           <div
             style={{
@@ -173,7 +173,7 @@ export const ArtifactsSidebarContent = ({
               padding: "40px 0",
             }}
           >
-            目前沒有正在處理的 Artifacts
+            目前沒有正在處理的產出資產
           </p>
         ) : filteredArtifacts.length === 0 ? (
           <p
@@ -183,7 +183,7 @@ export const ArtifactsSidebarContent = ({
               padding: "40px 0",
             }}
           >
-            沒有符合條件的 Artifacts
+            沒有符合條件的產出資產
           </p>
         ) : (
           <div

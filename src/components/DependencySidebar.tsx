@@ -137,6 +137,6 @@ export const DependencySidebarWrapper = ({
 export const dependencySidebarConfig = {
   id: "dependencies" as SidebarId,
   icon: <CloudUploadOutlined />,
-  title: "Dependencies",
+  title: "參考文件",
   width: 400,
 };

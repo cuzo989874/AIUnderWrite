@@ -11,7 +11,7 @@ interface ArtifactEditModalProps {
 }
 
 // 默认标签选项
-const DEFAULT_TAGS = ["摘要", "翻譯", "授信報告"];
+const DEFAULT_TAGS = ["摘要", "翻譯", "Credit Memo"];
 
 export const ArtifactEditModal = ({
   open,

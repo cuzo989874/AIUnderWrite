@@ -380,7 +380,7 @@ export const ChatInput = ({
           onClick={handleMentionButtonClick}
           disabled={isLoading || disabled}
           style={{ flexShrink: 0 }}
-          title="引用依賴項或 Artifacts"
+          title="引用參考文件或產出資產"
         />
         <div style={{ flex: 1, position: "relative" }}>
           <TextArea
@@ -389,7 +389,7 @@ export const ChatInput = ({
             onChange={handleChange}
             onKeyPress={handleKeyPress}
             onKeyDown={handleKeyDown}
-            placeholder="輸入訊息... (輸入 @ 來引用依賴項或 Artifacts)"
+            placeholder="輸入訊息... (輸入 @ 來引用參考文件或產出資產)"
             autoSize={{ minRows: 1, maxRows: 4 }}
             style={{ flex: 1 }}
             disabled={isLoading || disabled}

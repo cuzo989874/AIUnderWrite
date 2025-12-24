@@ -48,7 +48,7 @@ export const DependencySidebarHeader = ({
       }}
     >
       <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>
-        Dependencies ({filteredCount}/{totalCount})
+        參考文件 ({filteredCount}/{totalCount})
       </h3>
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
         <Dropdown
