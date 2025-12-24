@@ -187,7 +187,7 @@ export const ArtifactsSidebarContent = ({
           </p>
         ) : (
           <div
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+            style={{ display: "flex", flexDirection: "column", gap: "8px" }}
           >
             {[...filteredArtifacts]
               .sort(
