@@ -1,18 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@lobehub/ui";
 
 import { Divider } from "antd";
 
-import { EditIcon, EyeIcon, PlusIcon, TrashIcon } from "lucide-react";
-
-interface Project {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string;
-  files: any[];
-}
+import { EyeIcon, PlusIcon, TrashIcon } from "lucide-react";
+import type { Project } from "../types/project";
 
 function ProjectItem({ 
   project, 
@@ -34,7 +27,9 @@ function ProjectItem({
       }}
     >
       <div>
-        <h4>{project.name}</h4>
+        <Link to={`/projects/${project.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+          <h3>{project.name}</h3>
+        </Link>
         <p style={{ color: "#666" }}>
           {project.description || "No description"}
         </p>
@@ -43,23 +38,14 @@ function ProjectItem({
         </p>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <Button
+      <Button
           type="primary"
-          variant="outlined"
           icon={<EyeIcon size={16} />}
-          size="small"
-          onClick={() => onView(project.id)}
-        >
-          View
-        </Button>
-        <Button
-          type="primary"
-          icon={<EditIcon size={16} />}
           color="blue"
           size="small"
           onClick={() => onView(project.id)}
         >
-          Edit
+          查看
         </Button>
         <Button
           type="primary"
@@ -88,13 +74,36 @@ function ProjectManagement() {
   const handleCreateProject = () => {
     // 產生新的專案 ID
     const newProjectId = `project-${Date.now()}`;
-    // 直接導航到新專案的 chat 頁面，頁面會自動建立專案和 chat
-    navigate(`/projects/${newProjectId}/chat`);
+    const now = new Date().toISOString();
+    
+    // 創建新的專案物件
+    const newProject: Project = {
+      id: newProjectId,
+      name: `新專案 ${new Date().toLocaleDateString()}`,
+      description: "",
+      createdAt: now,
+      dependencies: [],
+    };
+    
+    // 從 localStorage 載入現有專案列表
+    const savedProjects = JSON.parse(localStorage.getItem('projects') || '[]');
+    
+    // 添加新專案到列表
+    const updatedProjects = [...savedProjects, newProject];
+    
+    // 保存到 localStorage
+    localStorage.setItem('projects', JSON.stringify(updatedProjects));
+    
+    // 更新狀態
+    setProjects(updatedProjects);
+    
+    // 導航到新專案頁面
+    navigate(`/projects/${newProjectId}`);
   };
 
   const handleViewProject = (projectId: string) => {
-    // 導航到專案的 chat 頁面
-    navigate(`/projects/${projectId}/chat`);
+    // 導航到專案頁面
+    navigate(`/projects/${projectId}`);
   };
 
   const handleDeleteProject = (projectId: string) => {
@@ -105,7 +114,7 @@ function ProjectManagement() {
 
   return (
     <div style={{ padding: "8px 24px" }}>
-      <h2 style={{ marginBottom: 16 }}>Project Management</h2>
+      <h1 style={{ marginBottom: 16 }}>AI Underwrite</h1>
       <p style={{ color: "#666", marginBottom: 16 }}>
         管理您的專案，建立新專案並上傳檔案進行分析
       </p>
@@ -114,7 +123,7 @@ function ProjectManagement() {
         icon={<PlusIcon size={16} />}
         onClick={handleCreateProject}
       >
-        New Project
+        新專案
       </Button>
       <Divider />
       {projects.length === 0 ? (

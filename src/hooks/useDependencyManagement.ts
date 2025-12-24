@@ -1,39 +1,23 @@
-import { Drawer, Button, Dropdown, message, Upload } from "antd";
-import {
-  UploadOutlined,
-  FileTextOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
-import type { UploadFile, UploadProps, MenuProps } from "antd";
+import { useState, useEffect } from "react";
+import { message } from "antd";
+import type { UploadProps } from "antd";
 import type { Dependency, Project } from "../types/project";
 import { generateAISummary } from "../utils/aiUtils";
-import { DependencyCard } from "./DependencyCard";
-import { AddDependencyModal } from "./AddDependencyModal";
-import { useState, useRef, useEffect } from "react";
 
-interface DependencyDrawerProps {
-  open: boolean;
-  onClose: () => void;
+interface UseDependencyManagementProps {
   project: Project;
   projectId: string;
   onUpdate: (updatedProject: Project) => void;
-  onLink?: (dependency: Dependency) => void;
 }
 
-export const DependencyDrawer = ({
-  open,
-  onClose,
+export const useDependencyManagement = ({
   project,
   projectId,
   onUpdate,
-  onLink,
-}: DependencyDrawerProps) => {
+}: UseDependencyManagementProps) => {
   const [dependencies, setDependencies] = useState<Dependency[]>(
     project.dependencies || []
   );
-  const [isTextModalOpen, setIsTextModalOpen] = useState(false);
-  const [uploadFileList, setUploadFileList] = useState<UploadFile[]>([]);
-  const uploadRef = useRef<any>(null);
 
   // 當 project 更新時，同步 dependencies
   useEffect(() => {
@@ -52,11 +36,7 @@ export const DependencyDrawer = ({
     }
   };
 
-  const handleAddText = () => {
-    setIsTextModalOpen(true);
-  };
-
-  const handleTextModalOk = (markdown: string) => {
+  const addTextDependency = (markdown: string) => {
     const newDependency: Dependency = {
       id: `dep-${Date.now()}`,
       type: "text",
@@ -64,12 +44,12 @@ export const DependencyDrawer = ({
       content: markdown,
       createdAt: new Date().toISOString(),
       isGeneratingSummary: true,
+      featureTags: [],
     };
 
     const updatedDependencies = [...dependencies, newDependency];
     setDependencies(updatedDependencies);
     saveProject(updatedDependencies);
-    setIsTextModalOpen(false);
     message.success("純文字 Dependency 已建立，正在生成摘要...");
 
     // 自動調用 AI 總結
@@ -101,13 +81,8 @@ export const DependencyDrawer = ({
       });
   };
 
-  const handleTextModalCancel = () => {
-    setIsTextModalOpen(false);
-  };
-
   const handleFileUpload: UploadProps["onChange"] = (info) => {
     const { fileList } = info;
-    setUploadFileList(fileList);
 
     setDependencies((prevDependencies) => {
       const newDependencies = [...prevDependencies];
@@ -126,6 +101,7 @@ export const DependencyDrawer = ({
             file: file,
             createdAt: new Date().toISOString(),
             isGeneratingSummary: true,
+            featureTags: [],
           };
           newDependencies.push(newDependency);
           newDependencyIds.push(file.uid);
@@ -174,22 +150,7 @@ export const DependencyDrawer = ({
     }
   };
 
-  const customRequest: UploadProps["customRequest"] = async (options) => {
-    const { onSuccess, onError, file } = options;
-
-    try {
-      setTimeout(() => {
-        onSuccess?.({
-          url: URL.createObjectURL(file as File),
-          name: (file as File).name,
-        });
-      }, 1000);
-    } catch (error) {
-      onError?.(error as Error);
-    }
-  };
-
-  const handleDeleteDependency = (dependencyId: string) => {
+  const deleteDependency = (dependencyId: string) => {
     const updatedDependencies = dependencies.filter(
       (d) => d.id !== dependencyId
     );
@@ -198,106 +159,20 @@ export const DependencyDrawer = ({
     message.success("Dependency 已刪除");
   };
 
-  const menuItems: MenuProps["items"] = [
-    {
-      key: "text",
-      label: "純文字",
-      icon: <FileTextOutlined />,
-      onClick: handleAddText,
-    },
-    {
-      key: "file",
-      label: "上傳檔案",
-      icon: <UploadOutlined />,
-      onClick: () => {
-        uploadRef.current?.click();
-      },
-    },
-  ];
+  const updateDependency = (updatedDependency: Dependency) => {
+    const updatedDependencies = dependencies.map((d) =>
+      d.id === updatedDependency.id ? updatedDependency : d
+    );
+    setDependencies(updatedDependencies);
+    saveProject(updatedDependencies);
+  };
 
-  return (
-    <>
-      <Drawer
-        title="Dependencies"
-        placement="right"
-        onClose={onClose}
-        open={open}
-        width={600}
-        styles={{ body: { padding: "16px" } }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: "16px",
-          }}
-        >
-          <h3 style={{ margin: 0 }}>
-            Dependencies ({dependencies.length})
-          </h3>
-          <Dropdown
-            menu={{ items: menuItems }}
-            trigger={["click"]}
-            placement="bottom"
-          >
-            <Button type="primary">
-              <PlusOutlined size={18} />
-              Add Dependency
-            </Button>
-          </Dropdown>
-        </div>
-
-        {/* 隱藏的檔案上傳元件 */}
-        <div style={{ display: "none" }}>
-          <Upload
-            customRequest={customRequest}
-            onChange={handleFileUpload}
-            fileList={uploadFileList}
-            multiple
-            showUploadList={false}
-          >
-            <button ref={uploadRef} style={{ display: "none" }}>
-              上傳
-            </button>
-          </Upload>
-        </div>
-
-        {dependencies.length === 0 ? (
-          <p
-            style={{
-              color: "#999",
-              textAlign: "center",
-              padding: "40px 0",
-            }}
-          >
-            還沒有 Dependency，點擊右側的 Add Dependency 按鈕新增
-          </p>
-        ) : (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-          >
-            {[...dependencies]
-              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-              .map((dependency) => (
-                <DependencyCard
-                  key={dependency.id}
-                  dependency={dependency}
-                  projectId={projectId}
-                  onDelete={handleDeleteDependency}
-                  onLink={onLink}
-                />
-              ))}
-          </div>
-        )}
-      </Drawer>
-
-      <AddDependencyModal
-        open={isTextModalOpen}
-        onOk={handleTextModalOk}
-        onCancel={handleTextModalCancel}
-      />
-    </>
-  );
+  return {
+    dependencies,
+    addTextDependency,
+    handleFileUpload,
+    deleteDependency,
+    updateDependency,
+  };
 };
 

@@ -1,26 +1,30 @@
 import { useEffect, useRef } from "react";
 import { Spin } from "antd";
-import type { ChatMessage, Dependency } from "../types/project";
+import type { ChatMessage, Dependency, Artifact } from "../types/project";
 import { MessageBubble } from "./MessageBubble";
 
 interface MessageListProps {
   messages: ChatMessage[];
   isLoading?: boolean;
   dependencies?: Dependency[];
+  artifacts?: Artifact[];
   onMentionClick?: (dependency: Dependency) => void;
+  onArtifactMentionClick?: (artifact: Artifact) => void;
 }
 
 export const MessageList = ({
   messages,
   isLoading = false,
   dependencies = [],
+  artifacts = [],
   onMentionClick,
+  onArtifactMentionClick,
 }: MessageListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // 自動滾動到底部
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView();
   }, [messages]);
 
   if (messages.length === 0) {
@@ -46,7 +50,9 @@ export const MessageList = ({
           key={message.id}
           message={message}
           dependencies={dependencies}
+          artifacts={artifacts}
           onMentionClick={onMentionClick}
+          onArtifactMentionClick={onArtifactMentionClick}
         />
       ))}
       {isLoading && (

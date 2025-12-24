@@ -1,9 +1,10 @@
 import { Input, Button } from "antd";
 import { Send, AtSign } from "lucide-react";
 import { useState, useRef, useMemo } from "react";
-import type { Dependency } from "../types/project";
-import { DependencyMentionPopup } from "./DependencyMentionPopup";
+import type { Dependency, Artifact } from "../types/project";
+import { ChatMentionPopup } from "./ChatMentionPopup";
 import { MentionChip } from "./MentionChip";
+import { ArtifactMentionChip } from "./ArtifactMentionChip";
 
 const { TextArea } = Input;
 
@@ -14,7 +15,9 @@ interface ChatInputProps {
   isLoading?: boolean;
   disabled?: boolean;
   dependencies?: Dependency[];
+  artifacts?: Artifact[];
   onInsertMention?: (dependency: Dependency) => void;
+  onInsertArtifactMention?: (artifact: Artifact) => void;
 }
 
 export const ChatInput = ({
@@ -24,12 +27,15 @@ export const ChatInput = ({
   isLoading = false,
   disabled = false,
   dependencies = [],
+  artifacts = [],
   onInsertMention,
+  onInsertArtifactMention,
 }: ChatInputProps) => {
   const [showMentionPopup, setShowMentionPopup] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
   const [mentionPosition, setMentionPosition] = useState(0);
   const [isButtonTriggered, setIsButtonTriggered] = useState(false);
+  const [selectedMentionIndex, setSelectedMentionIndex] = useState(-1);
   const textAreaRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -56,30 +62,53 @@ export const ChatInput = ({
     if (lastAtIndex !== -1 && cursorPos > lastAtIndex) {
       // 檢查 @ 後面是否有空格或其他字符
       const afterAt = newValue.substring(lastAtIndex + 1, cursorPos);
-      // 檢查是否已經是一個完整的引用（包含已存在的依賴項名稱）
-      const isCompleteMention = dependencies.some(
+      // 檢查是否已經是一個完整的引用（包含已存在的依賴項或 artifact 名稱）
+      const isCompleteDependencyMention = dependencies.some(
         dep => afterAt === dep.name || afterAt.startsWith(dep.name + ' ')
       );
+      const isCompleteArtifactMention = artifacts.some(
+        art => afterAt === art.name || afterAt.startsWith(art.name + ' ')
+      );
+      const isCompleteMention = isCompleteDependencyMention || isCompleteArtifactMention;
       
       if (!afterAt.includes(" ") && !afterAt.includes("\n") && !isCompleteMention) {
         setShowMentionPopup(true);
         setMentionQuery(afterAt);
         setMentionPosition(lastAtIndex);
         setIsButtonTriggered(false);
+        // Will be set to 0 after filtered items are calculated
+        setSelectedMentionIndex(0);
       } else {
         setShowMentionPopup(false);
         setIsButtonTriggered(false);
+        setSelectedMentionIndex(-1);
       }
     } else {
       setShowMentionPopup(false);
       setIsButtonTriggered(false);
+      setSelectedMentionIndex(-1);
     }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
-      if (showMentionPopup) {
+      if (showMentionPopup && selectedMentionIndex >= 0) {
         e.preventDefault();
+        // Select the currently highlighted item
+        const allItems = [
+          ...filteredDependencies.map((dep) => ({ type: "dependency" as const, data: dep })),
+          ...filteredArtifacts
+            .filter((a) => a.status === "completed")
+            .map((art) => ({ type: "artifact" as const, data: art })),
+        ];
+        const selectedItem = allItems[selectedMentionIndex];
+        if (selectedItem) {
+          if (selectedItem.type === "dependency") {
+            handleMentionSelect(selectedItem.data);
+          } else {
+            handleArtifactMentionSelect(selectedItem.data);
+          }
+        }
         return;
       }
       e.preventDefault();
@@ -92,14 +121,43 @@ export const ChatInput = ({
     if (e.key === "Escape" && showMentionPopup) {
       setShowMentionPopup(false);
       setMentionQuery("");
+      setSelectedMentionIndex(-1);
     }
   };
   
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    // 按上下鍵選擇 popup 中的項目（可選功能）
+    // 按上下鍵選擇 popup 中的項目
     if (showMentionPopup && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();
-      // 這裡可以實現鍵盤導航，暫時先不實現
+      const allItems = [
+        ...filteredDependencies.map((dep) => ({ type: "dependency" as const, data: dep })),
+        ...filteredArtifacts
+          .filter((a) => a.status === "completed")
+          .map((art) => ({ type: "artifact" as const, data: art })),
+      ];
+      
+      if (allItems.length === 0) return;
+      
+      let newIndex = selectedMentionIndex;
+      if (e.key === "ArrowDown") {
+        if (selectedMentionIndex < 0) {
+          newIndex = 0;
+        } else {
+          newIndex = selectedMentionIndex < allItems.length - 1 
+            ? selectedMentionIndex + 1 
+            : 0;
+        }
+      } else if (e.key === "ArrowUp") {
+        if (selectedMentionIndex < 0) {
+          newIndex = allItems.length - 1;
+        } else {
+          newIndex = selectedMentionIndex > 0 
+            ? selectedMentionIndex - 1 
+            : allItems.length - 1;
+        }
+      }
+      
+      setSelectedMentionIndex(newIndex);
     }
   };
 
@@ -126,55 +184,77 @@ export const ChatInput = ({
         setMentionQuery("");
         setIsButtonTriggered(true);
         setShowMentionPopup(true);
+        // Will be set to 0 after filtered items are calculated
+        setSelectedMentionIndex(0);
       }
     }, 0);
+  };
+
+  const insertMention = (name: string) => {
+    if (isButtonTriggered) {
+      // 如果是按鈕觸發的，需要替換 @
+      const beforeMention = value.substring(0, mentionPosition);
+      const afterMention = value.substring(mentionPosition + 1 + mentionQuery.length);
+      const mentionText = `@${name} `;
+      const newValue = beforeMention + mentionText + afterMention;
+      onChange(newValue);
+      
+      // 設置光標位置到插入文本之後
+      setTimeout(() => {
+        if (textAreaRef.current?.resizableTextArea?.textArea) {
+          const textArea = textAreaRef.current.resizableTextArea.textArea;
+          const newCursorPos = mentionPosition + mentionText.length;
+          textArea.setSelectionRange(newCursorPos, newCursorPos);
+          textArea.focus();
+        }
+      }, 0);
+    } else {
+      // 如果是輸入觸發的，正常處理
+      const beforeMention = value.substring(0, mentionPosition);
+      const afterMention = value.substring(mentionPosition + 1 + mentionQuery.length);
+      const mentionText = `@${name} `;
+      const newValue = beforeMention + mentionText + afterMention;
+      onChange(newValue);
+      
+      // 設置光標位置到插入文本之後
+      setTimeout(() => {
+        if (textAreaRef.current?.resizableTextArea?.textArea) {
+          const textArea = textAreaRef.current.resizableTextArea.textArea;
+          const newCursorPos = mentionPosition + mentionText.length;
+          textArea.setSelectionRange(newCursorPos, newCursorPos);
+          textArea.focus();
+        }
+      }, 0);
+    }
+    // Note: Popup closing is handled in handleMentionSelect/handleArtifactMentionSelect
   };
 
   const handleMentionSelect = (dependency: Dependency) => {
     if (onInsertMention) {
       onInsertMention(dependency);
     } else {
-      // 默認行為：插入 @{{DependencyName}}
-      if (isButtonTriggered) {
-        // 如果是按鈕觸發的，需要替換 @
-        const beforeMention = value.substring(0, mentionPosition);
-        const afterMention = value.substring(mentionPosition + 1 + mentionQuery.length);
-        const mentionText = `@${dependency.name} `;
-        const newValue = beforeMention + mentionText + afterMention;
-        onChange(newValue);
-        
-        // 設置光標位置到插入文本之後
-        setTimeout(() => {
-          if (textAreaRef.current?.resizableTextArea?.textArea) {
-            const textArea = textAreaRef.current.resizableTextArea.textArea;
-            const newCursorPos = mentionPosition + mentionText.length;
-            textArea.setSelectionRange(newCursorPos, newCursorPos);
-            textArea.focus();
-          }
-        }, 0);
-      } else {
-        // 如果是輸入觸發的，正常處理
-        const beforeMention = value.substring(0, mentionPosition);
-        const afterMention = value.substring(mentionPosition + 1 + mentionQuery.length);
-        const mentionText = `@${dependency.name} `;
-        const newValue = beforeMention + mentionText + afterMention;
-        onChange(newValue);
-        
-        // 設置光標位置到插入文本之後
-        setTimeout(() => {
-          if (textAreaRef.current?.resizableTextArea?.textArea) {
-            const textArea = textAreaRef.current.resizableTextArea.textArea;
-            const newCursorPos = mentionPosition + mentionText.length;
-            textArea.setSelectionRange(newCursorPos, newCursorPos);
-            textArea.focus();
-          }
-        }, 0);
-      }
+      insertMention(dependency.name);
     }
+    // Close popup after selection
     setShowMentionPopup(false);
     setMentionQuery("");
     setMentionPosition(0);
     setIsButtonTriggered(false);
+    setSelectedMentionIndex(-1);
+  };
+
+  const handleArtifactMentionSelect = (artifact: Artifact) => {
+    if (onInsertArtifactMention) {
+      onInsertArtifactMention(artifact);
+    } else {
+      insertMention(artifact.name);
+    }
+    // Close popup after selection
+    setShowMentionPopup(false);
+    setMentionQuery("");
+    setMentionPosition(0);
+    setIsButtonTriggered(false);
+    setSelectedMentionIndex(-1);
   };
 
   const filteredDependencies = useMemo(() => {
@@ -187,15 +267,27 @@ export const ChatInput = ({
     );
   }, [dependencies, mentionQuery]);
 
-  // 提取已引用的依赖项
+  const filteredArtifacts = useMemo(() => {
+    if (!mentionQuery.trim()) {
+      // 如果沒有查詢文本，顯示所有已完成的 artifacts
+      return artifacts.filter((a) => a.status === "completed");
+    }
+    return artifacts.filter(
+      (art) =>
+        art.status === "completed" &&
+        art.name.toLowerCase().includes(mentionQuery.toLowerCase())
+    );
+  }, [artifacts, mentionQuery]);
+
+  // 提取已引用的依赖项和 artifacts
   const mentionedDependencies = useMemo(() => {
     const mentioned: Dependency[] = [];
     const mentionRegex = /@([^\s@]+)/g;
     let match;
     
     while ((match = mentionRegex.exec(value)) !== null) {
-      const dependencyName = match[1];
-      const dependency = dependencies.find((dep) => dep.name === dependencyName);
+      const mentionName = match[1];
+      const dependency = dependencies.find((dep) => dep.name === mentionName);
       if (dependency && !mentioned.find((d) => d.id === dependency.id)) {
         mentioned.push(dependency);
       }
@@ -204,9 +296,35 @@ export const ChatInput = ({
     return mentioned;
   }, [value, dependencies]);
 
-  const handleRemoveMention = (dependency: Dependency) => {
+  const mentionedArtifacts = useMemo(() => {
+    const mentioned: Artifact[] = [];
+    const mentionRegex = /@([^\s@]+)/g;
+    let match;
+    
+    while ((match = mentionRegex.exec(value)) !== null) {
+      const mentionName = match[1];
+      const artifact = artifacts.find((art) => art.name === mentionName);
+      if (artifact && !mentioned.find((a) => a.id === artifact.id)) {
+        mentioned.push(artifact);
+      }
+    }
+    
+    return mentioned;
+  }, [value, artifacts]);
+
+  const handleRemoveDependencyMention = (dependency: Dependency) => {
     // 移除文本中的 @{{DependencyName}}，并清理多余空格
     const mentionText = `@${dependency.name}`;
+    const escapedMention = mentionText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let newValue = value.replace(new RegExp(escapedMention, 'g'), '');
+    // 清理多余的空格
+    newValue = newValue.replace(/\s+/g, ' ').trim();
+    onChange(newValue);
+  };
+
+  const handleRemoveArtifactMention = (artifact: Artifact) => {
+    // 移除文本中的 @{{ArtifactName}}，并清理多余空格
+    const mentionText = `@${artifact.name}`;
     const escapedMention = mentionText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     let newValue = value.replace(new RegExp(escapedMention, 'g'), '');
     // 清理多余的空格
@@ -224,8 +342,8 @@ export const ChatInput = ({
       }}
       ref={containerRef}
     >
-      {/* 显示已引用的依赖项 chip */}
-      {mentionedDependencies.length > 0 && (
+      {/* 显示已引用的依赖项和 artifacts chip */}
+      {(mentionedDependencies.length > 0 || mentionedArtifacts.length > 0) && (
         <div
           style={{
             marginBottom: "8px",
@@ -242,7 +360,14 @@ export const ChatInput = ({
             <MentionChip
               key={dependency.id}
               dependency={dependency}
-              onRemove={() => handleRemoveMention(dependency)}
+              onRemove={() => handleRemoveDependencyMention(dependency)}
+            />
+          ))}
+          {mentionedArtifacts.map((artifact) => (
+            <ArtifactMentionChip
+              key={artifact.id}
+              artifact={artifact}
+              onRemove={() => handleRemoveArtifactMention(artifact)}
             />
           ))}
         </div>
@@ -255,7 +380,7 @@ export const ChatInput = ({
           onClick={handleMentionButtonClick}
           disabled={isLoading || disabled}
           style={{ flexShrink: 0 }}
-          title="引用依賴項"
+          title="引用參考文件或產出資產"
         />
         <div style={{ flex: 1, position: "relative" }}>
           <TextArea
@@ -264,15 +389,23 @@ export const ChatInput = ({
             onChange={handleChange}
             onKeyPress={handleKeyPress}
             onKeyDown={handleKeyDown}
-            placeholder="輸入訊息... (輸入 @ 來引用依賴項)"
+            placeholder="輸入訊息... (輸入 @ 來引用參考文件或產出資產)"
             autoSize={{ minRows: 1, maxRows: 4 }}
             style={{ flex: 1 }}
             disabled={isLoading || disabled}
           />
-          {showMentionPopup && filteredDependencies.length > 0 && (
-            <DependencyMentionPopup
+          {showMentionPopup && (filteredDependencies.length > 0 || filteredArtifacts.length > 0) && (
+            <ChatMentionPopup
               dependencies={filteredDependencies}
-              onSelect={handleMentionSelect}
+              artifacts={filteredArtifacts}
+              onSelectDependency={handleMentionSelect}
+              onSelectArtifact={handleArtifactMentionSelect}
+              selectedIndex={selectedMentionIndex}
+              onClose={() => {
+                setShowMentionPopup(false);
+                setMentionQuery("");
+                setSelectedMentionIndex(-1);
+              }}
             />
           )}
         </div>
