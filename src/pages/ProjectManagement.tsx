@@ -4,15 +4,8 @@ import { Button } from "@lobehub/ui";
 
 import { Divider } from "antd";
 
-import { EditIcon, PlusIcon, TrashIcon } from "lucide-react";
-
-interface Project {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string;
-  files: any[];
-}
+import { EyeIcon, PlusIcon, TrashIcon } from "lucide-react";
+import type { Project } from "../types/project";
 
 function ProjectItem({ 
   project, 
@@ -45,14 +38,14 @@ function ProjectItem({
         </p>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <Button
+      <Button
           type="primary"
-          icon={<EditIcon size={16} />}
+          icon={<EyeIcon size={16} />}
           color="blue"
           size="small"
           onClick={() => onView(project.id)}
         >
-          Edit
+          查看
         </Button>
         <Button
           type="primary"
@@ -81,7 +74,30 @@ function ProjectManagement() {
   const handleCreateProject = () => {
     // 產生新的專案 ID
     const newProjectId = `project-${Date.now()}`;
-    // 直接導航到新專案頁面，頁面會自動建立專案和 chat
+    const now = new Date().toISOString();
+    
+    // 創建新的專案物件
+    const newProject: Project = {
+      id: newProjectId,
+      name: `新專案 ${new Date().toLocaleDateString()}`,
+      description: "",
+      createdAt: now,
+      dependencies: [],
+    };
+    
+    // 從 localStorage 載入現有專案列表
+    const savedProjects = JSON.parse(localStorage.getItem('projects') || '[]');
+    
+    // 添加新專案到列表
+    const updatedProjects = [...savedProjects, newProject];
+    
+    // 保存到 localStorage
+    localStorage.setItem('projects', JSON.stringify(updatedProjects));
+    
+    // 更新狀態
+    setProjects(updatedProjects);
+    
+    // 導航到新專案頁面
     navigate(`/projects/${newProjectId}`);
   };
 
@@ -107,7 +123,7 @@ function ProjectManagement() {
         icon={<PlusIcon size={16} />}
         onClick={handleCreateProject}
       >
-        New Project
+        新專案
       </Button>
       <Divider />
       {projects.length === 0 ? (
