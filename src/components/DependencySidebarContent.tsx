@@ -144,7 +144,7 @@ export const DependencySidebarContent = ({
       {/* Header */}
       <div
         style={{
-          padding: "16px",
+          padding: "12px 12px 8px",
           borderBottom: "1px solid var(--border)",
           display: "flex",
           alignItems: "center",
@@ -152,7 +152,7 @@ export const DependencySidebarContent = ({
           flexShrink: 0,
         }}
       >
-        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>
+        <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>
           Dependencies ({filteredDependencies.length}/{dependencies.length})
         </h3>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -162,7 +162,7 @@ export const DependencySidebarContent = ({
             placement="bottomRight"
           >
             <Button type="primary" size="small" icon={<PlusOutlined />}>
-              Add
+              新增
             </Button>
           </Dropdown>
           <Button
@@ -184,7 +184,8 @@ export const DependencySidebarContent = ({
       {/* Filters */}
       <div
         style={{
-          padding: "12px 16px",
+          padding: "12px",
+          margin: "0 8px",
           borderBottom: "1px solid var(--border)",
           backgroundColor: "#fafafa",
         }}
@@ -313,7 +314,7 @@ export const DependencySidebarContent = ({
               padding: "40px 0",
             }}
           >
-            還沒有 Dependency，點擊右上角的 Add 按鈕新增
+            還沒有 Dependency，點擊右上角的 新增 按鈕新增
           </p>
         ) : filteredDependencies.length === 0 ? (
           <p
