@@ -1,5 +1,8 @@
 import type { UploadFile } from "antd";
 
+export type DependencyStatus = "pending" | "processing" | "completed" | "needingSupplementaryDocuments" | "archived";
+export type FeatureTag = "摘要" | "翻譯" | "納入報告" | "風險";
+
 export interface Dependency {
   id: string;
   type: "file" | "text";
@@ -12,6 +15,8 @@ export interface Dependency {
   targetLanguage?: string; // 目標語系
   isGeneratingSummary?: boolean; // 是否正在生成摘要
   isTranslating?: boolean; // 是否正在翻譯
+  status?: DependencyStatus; // 處理狀態
+  featureTags?: FeatureTag[]; // 功能標籤
 }
 
 export interface ChatMessage {
