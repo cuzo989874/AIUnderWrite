@@ -4,7 +4,7 @@ import type { Dependency, Project } from "../types/project";
 import { useDependencyManagement } from "../hooks/useDependencyManagement";
 import { DependencySidebarContent } from "./DependencySidebarContent";
 import { AddDependencyModal } from "./AddDependencyModal";
-import { FileTextOutlined } from "@ant-design/icons";
+import { CloudUploadOutlined } from "@ant-design/icons";
 import type { SidebarId } from "./Sidebar";
 
 interface DependencySidebarProps {
@@ -136,7 +136,7 @@ export const DependencySidebarWrapper = ({
 // 导出用于 Sidebar 的配置
 export const dependencySidebarConfig = {
   id: "dependencies" as SidebarId,
-  icon: <FileTextOutlined />,
+  icon: <CloudUploadOutlined />,
   title: "Dependencies",
   width: 400,
 };

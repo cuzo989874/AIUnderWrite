@@ -1,11 +1,11 @@
 import type { Artifact } from "../types/project";
-import { ExperimentOutlined } from "@ant-design/icons";
+import { FileTextOutlined } from "@ant-design/icons";
 import type { SidebarId } from "./Sidebar";
 
 // 导出用于 Sidebar 的配置
 export const artifactsSidebarConfig = {
   id: "artifacts" as SidebarId,
-  icon: <ExperimentOutlined />,
+  icon: <FileTextOutlined />,
   title: "Artifacts",
   width: 400,
 };
