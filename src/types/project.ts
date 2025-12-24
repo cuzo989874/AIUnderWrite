@@ -34,6 +34,11 @@ export interface Chat {
   updatedAt: string;
 }
 
+export type ReferenceItem = {
+  type: "dependency" | "artifact";
+  id: string;
+};
+
 export interface Artifact {
   id: string;
   name: string;
@@ -45,6 +50,7 @@ export interface Artifact {
   updatedAt: string;
   error?: string;
   tags?: string[]; // 標籤列表
+  references?: ReferenceItem[]; // 參考文件列表，包含 type 和 id
 }
 
 export interface Project {

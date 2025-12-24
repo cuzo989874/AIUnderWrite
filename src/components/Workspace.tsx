@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Tabs } from "antd";
-import { FileTextOutlined, CodeOutlined } from "@ant-design/icons";
+import { FileTextOutlined, CodeOutlined, LinkOutlined } from "@ant-design/icons";
 import type { Dependency, Artifact } from "../types/project";
 import { DependencyContent } from "./DependencyContent";
 import { DependencySummary } from "./DependencySummary";
@@ -14,9 +14,14 @@ type WorkspaceItem =
 interface WorkspaceProps {
   items: WorkspaceItem[];
   onClose: (itemId: string) => void;
+  dependencies?: Dependency[]; // 所有依賴文件列表
+  artifacts?: Artifact[]; // 所有 Artifact 列表
+  onOpenDependency?: (dependency: Dependency) => void; // 打開依賴文件的函數
+  onOpenArtifact?: (artifact: Artifact) => void; // 打開 Artifact 的函數
+  focusItemId?: string; // 要 focus 的 item ID
 }
 
-export const Workspace = ({ items, onClose }: WorkspaceProps) => {
+export const Workspace = ({ items, onClose, dependencies = [], artifacts = [], onOpenDependency, onOpenArtifact, focusItemId }: WorkspaceProps) => {
   const [activeKey, setActiveKey] = useState<string>(
     items.length > 0 ? items[0].data.id : ""
   );
@@ -49,6 +54,17 @@ export const Workspace = ({ items, onClose }: WorkspaceProps) => {
       prevItemsLengthRef.current = 0;
     }
   }, [items, activeKey]);
+
+  // 当 focusItemId 变化时，切换到对应的 tab
+  useEffect(() => {
+    if (focusItemId) {
+      // 检查该 item 是否存在于 items 中
+      const itemExists = items.some((item) => item.data.id === focusItemId);
+      if (itemExists && activeKey !== focusItemId) {
+        setActiveKey(focusItemId);
+      }
+    }
+  }, [focusItemId, items, activeKey]);
 
   // 当 activeKey 变化时，恢复对应 tab 的滚动位置
   useEffect(() => {
@@ -185,6 +201,134 @@ export const Workspace = ({ items, onClose }: WorkspaceProps) => {
               Updated: {new Date(artifact.updatedAt).toLocaleString()}
             </p>
           </div>
+
+          {/* 參考文件列表 */}
+          {artifact.references && artifact.references.length > 0 && (
+            <div
+              style={{
+                marginBottom: "16px",
+                padding: "12px",
+                backgroundColor: "#f5f5f5",
+                borderRadius: "4px",
+                border: "1px solid #e0e0e0",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  marginBottom: "8px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: "#666",
+                }}
+              >
+                <LinkOutlined />
+                <span>參考文件</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                }}
+              >
+                {artifact.references.map((ref, index) => {
+                  if (ref.type === "dependency") {
+                    const referencedDep = dependencies.find((d) => d.id === ref.id);
+                    if (!referencedDep) return null;
+                    
+                    return (
+                      <a
+                        key={`${ref.type}-${ref.id}-${index}`}
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (onOpenDependency) {
+                            onOpenDependency(referencedDep);
+                          }
+                        }}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          padding: "4px 8px",
+                          backgroundColor: "#fff",
+                          border: "1px solid #d9d9d9",
+                          borderRadius: "4px",
+                          fontSize: "12px",
+                          color: "#1890ff",
+                          textDecoration: "none",
+                          transition: "all 0.2s",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = "#e6f7ff";
+                          e.currentTarget.style.borderColor = "#1890ff";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = "#fff";
+                          e.currentTarget.style.borderColor = "#d9d9d9";
+                        }}
+                      >
+                        {referencedDep.type === "file" ? (
+                          <FileTextOutlined style={{ fontSize: "12px" }} />
+                        ) : (
+                          <FileTextOutlined style={{ fontSize: "12px", color: "#52c41a" }} />
+                        )}
+                        <span>{referencedDep.name}</span>
+                      </a>
+                    );
+                  } else if (ref.type === "artifact") {
+                    const referencedArtifact = artifacts.find((a) => a.id === ref.id);
+                    if (!referencedArtifact) return null;
+                    
+                    return (
+                      <a
+                        key={`${ref.type}-${ref.id}-${index}`}
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (onOpenArtifact) {
+                            onOpenArtifact(referencedArtifact);
+                          }
+                        }}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          padding: "4px 8px",
+                          backgroundColor: "#fff",
+                          border: "1px solid #d9d9d9",
+                          borderRadius: "4px",
+                          fontSize: "12px",
+                          color: "#1890ff",
+                          textDecoration: "none",
+                          transition: "all 0.2s",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = "#e6f7ff";
+                          e.currentTarget.style.borderColor = "#1890ff";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = "#fff";
+                          e.currentTarget.style.borderColor = "#d9d9d9";
+                        }}
+                      >
+                        {referencedArtifact.type === "code" ? (
+                          <CodeOutlined style={{ fontSize: "12px" }} />
+                        ) : (
+                          <FileTextOutlined style={{ fontSize: "12px" }} />
+                        )}
+                        <span>{referencedArtifact.name}</span>
+                      </a>
+                    );
+                  }
+                  return null;
+                })}
+              </div>
+            </div>
+          )}
 
           {artifact.status === "error" && artifact.error && (
             <div

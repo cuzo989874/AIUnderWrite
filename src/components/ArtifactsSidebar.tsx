@@ -232,6 +232,13 @@ XX公司整體經營狀況良好，財務結構穩健，具備良好的償債能
 **評估人員：** 授信評估部`,
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
+  references: [
+    { type: "dependency", id: "dep-financial-statement-2023" },
+    { type: "dependency", id: "dep-company-registration" },
+    { type: "dependency", id: "dep-credit-history" },
+    { type: "dependency", id: "dep-industry-analysis" },
+    { type: "artifact", id: "artifact-summary-001" },
+  ],
 };
 
 // Mock 数据：摘要 Artifact
@@ -284,6 +291,10 @@ export const mockSummaryArtifact: Artifact = {
 公司財務狀況穩健，營收持續成長，獲利能力逐年提升，具備良好的償債能力和現金流狀況。`,
   createdAt: new Date(Date.now() - 86400000).toISOString(), // 1天前
   updatedAt: new Date(Date.now() - 86400000).toISOString(),
+  references: [
+    { type: "dependency", id: "dep-financial-statement-2023" },
+    { type: "dependency", id: "dep-company-registration" },
+  ],
 };
 
 // Mock 数据：翻譯 Artifact
@@ -336,6 +347,9 @@ Revenue has been growing steadily over the past three years:
 The company maintains a stable financial position with continuous revenue growth, improving profitability year by year, and demonstrates good solvency and cash flow conditions.`,
   createdAt: new Date(Date.now() - 172800000).toISOString(), // 2天前
   updatedAt: new Date(Date.now() - 172800000).toISOString(),
+  references: [
+    { type: "artifact", id: "artifact-summary-001" },
+  ],
 };
 
 // 导出所有 mock artifacts

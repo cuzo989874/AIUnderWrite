@@ -46,6 +46,7 @@ function ProjectPage() {
   const [workspaceItems, setWorkspaceItems] = useState<
     Array<{ type: "dependency"; data: Dependency } | { type: "artifact"; data: Artifact }>
   >([]);
+  const [focusWorkspaceItemId, setFocusWorkspaceItemId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (!projectId) {
@@ -250,15 +251,19 @@ function ProjectPage() {
     if (existingIndex === -1) {
       // 新项目，添加到 workspace
       setWorkspaceItems((prev) => [...prev, { type: "dependency", data: dependency }]);
+      // 新添加的项目会自动 focus（通过 Workspace 的 useEffect）
+      setFocusWorkspaceItemId(undefined);
     } else {
-      // 已存在的项目，触发重新渲染以切换到该项目
-      // 通过临时移除再添加来触发 useEffect
-      setWorkspaceItems((prev) => {
-        const newItems = [...prev];
-        const item = newItems.splice(existingIndex, 1)[0];
-        newItems.push(item);
-        return newItems;
-      });
+      // 已存在的项目，直接 focus 到该项目
+      // 先清除，然后设置，确保每次点击都能触发
+      setFocusWorkspaceItemId(undefined);
+      setTimeout(() => {
+        setFocusWorkspaceItemId(dependency.id);
+        // focus 完成后清除，以便下次点击同一 item 时能再次触发
+        setTimeout(() => {
+          setFocusWorkspaceItemId(undefined);
+        }, 100);
+      }, 0);
     }
   };
 
@@ -270,15 +275,19 @@ function ProjectPage() {
     if (existingIndex === -1) {
       // 新项目，添加到 workspace
       setWorkspaceItems((prev) => [...prev, { type: "artifact", data: artifact }]);
+      // 新添加的项目会自动 focus（通过 Workspace 的 useEffect）
+      setFocusWorkspaceItemId(undefined);
     } else {
-      // 已存在的项目，触发重新渲染以切换到该项目
-      // 通过临时移除再添加来触发 useEffect
-      setWorkspaceItems((prev) => {
-        const newItems = [...prev];
-        const item = newItems.splice(existingIndex, 1)[0];
-        newItems.push(item);
-        return newItems;
-      });
+      // 已存在的项目，直接 focus 到该项目
+      // 先清除，然后设置，确保每次点击都能触发
+      setFocusWorkspaceItemId(undefined);
+      setTimeout(() => {
+        setFocusWorkspaceItemId(artifact.id);
+        // focus 完成后清除，以便下次点击同一 item 时能再次触发
+        setTimeout(() => {
+          setFocusWorkspaceItemId(undefined);
+        }, 100);
+      }, 0);
     }
   };
 
@@ -623,6 +632,11 @@ function ProjectPage() {
               <Workspace
                 items={workspaceItems}
                 onClose={handleCloseWorkspaceItem}
+                dependencies={project.dependencies || []}
+                artifacts={artifacts}
+                onOpenDependency={handleOpenDependencyInWorkspace}
+                onOpenArtifact={handleOpenArtifactInWorkspace}
+                focusItemId={focusWorkspaceItemId}
               />
             </div>
           )}
