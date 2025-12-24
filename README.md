@@ -46,6 +46,12 @@ AIUnderwrite 是一個專為核保人員設計的 AI 輔助工具，旨在提升
 - **@lobehub/ui** - 額外的 UI 組件
 - **react-markdown** - Markdown 渲染支援
 
+### 包管理器
+
+- **bun** - 本專案使用 bun 作為包管理器（不支援 npm）
+  - bun 提供更快的安裝速度和更好的 TypeScript 支援
+  - 專案使用 `bun.lock` 鎖定依賴版本
+
 ### 專案結構
 
 ```
@@ -80,37 +86,39 @@ src/
 ### 前置需求
 
 - **Node.js** >= 18.0.0
-- **npm** >= 9.0.0 或 **bun**（專案支援 bun）
+- **bun** >= 1.0.0（本專案僅支援 bun，不支援 npm）
 
 ### 安裝步驟
 
-1. **克隆專案**（如果尚未克隆）
+1. **安裝 bun**（如果尚未安裝）
+   ```bash
+   curl -fsSL https://bun.sh/install | bash
+   ```
+   或參考 [bun 官方安裝指南](https://bun.sh/docs/installation)
+
+2. **克隆專案**（如果尚未克隆）
    ```bash
    git clone <repository-url>
    cd AIUnderwrite
    ```
 
-2. **安裝依賴**
+3. **安裝依賴**
    ```bash
-   npm install
-   # 或使用 bun
    bun install
    ```
 
-3. **啟動開發伺服器**
+4. **啟動開發伺服器**
    ```bash
-   npm run dev
-   # 或使用 bun
    bun run dev
    ```
    
    開發伺服器會在 `http://localhost:3000` 啟動，並自動開啟瀏覽器。
 
+> **注意**：本專案僅支援 bun，不支援 npm。使用 npm 安裝可能會導致依賴解析錯誤或相容性問題。
+
 ### 建置生產版本
 
 ```bash
-npm run build
-# 或使用 bun
 bun run build
 ```
 
@@ -119,16 +127,12 @@ bun run build
 ### 預覽生產版本
 
 ```bash
-npm run preview
-# 或使用 bun
 bun run preview
 ```
 
 或者使用 serve 工具：
 
 ```bash
-npm run start
-# 或使用 bun
 bun run start
 ```
 
@@ -241,11 +245,11 @@ A: 目前主要支援文字檔案和 Markdown 格式。PDF、Word、Excel 等格
 
 ### Q: 如何部署到生產環境？
 
-A: 執行 `npm run build` 建置專案，然後將 `dist/` 目錄部署到靜態檔案伺服器（如 Nginx、Apache 等）。
+A: 執行 `bun run build` 建置專案，然後將 `dist/` 目錄部署到靜態檔案伺服器（如 Nginx、Apache 等）。
 
 ### Q: 專案使用什麼包管理器？
 
-A: 專案同時支援 npm 和 bun。您可以根據個人偏好選擇使用。
+A: 本專案**僅支援 bun**，不支援 npm。請確保已安裝 bun（`curl -fsSL https://bun.sh/install | bash`）。
 
 ## 故障排除
 
@@ -256,13 +260,22 @@ A: 專案同時支援 npm 和 bun。您可以根據個人偏好選擇使用。
    node --version
    ```
 
-2. 刪除 `node_modules` 和鎖定檔案，重新安裝
+2. 確認已安裝 bun
    ```bash
-   rm -rf node_modules package-lock.json
-   npm install
+   bun --version
+   ```
+   如果未安裝，請執行：
+   ```bash
+   curl -fsSL https://bun.sh/install | bash
    ```
 
-3. 檢查端口 3000 是否被佔用
+3. 刪除 `node_modules` 和鎖定檔案，重新安裝
+   ```bash
+   rm -rf node_modules bun.lockb
+   bun install
+   ```
+
+4. 檢查端口 3000 是否被佔用
 
 ### TypeScript 類型錯誤
 
